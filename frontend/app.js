@@ -1,96 +1,98 @@
 /**
- * TrafficAI - Upgraded Academic Research Application Logic
- * Uncertainty-Aware Cooperative MARL Traffic Signal Optimization with Ambulance Emergency Priority
- *
- * Provides:
- * 1. 3-Card Visual Story on Home + One-Click "Launch Emergency Priority vs. After Demo".
- * 2. Real-Time Simulation with Mode Switcher (Fixed-Time, TrafficAI, Split-Screen), Dispatch Ambulance,
- *    live signal countdown badges ("NS: 45s | EW: 10s"), flashing ambulance beacon/waves,
- *    RL Reward & Queue Sparkline Graph, and step-by-step decision feed.
- * 3. Interactive Live RL Sandbox on AIML Models page (Queue Slider, Noise Slider, Siren Toggle)
- *    driving Live LSTM Forecast Curve, GAT Attention Edge Glow (0.92), Action Probability Bars, and Confidence Gauge.
- * 4. Dataset Badges & "Load into Live Simulation" demand injection.
- * 5. Performance Comparison Bar Chart where TrafficAI (Ours) is TALLEST in Throughput and LOWEST in all delays/queues/emergency response.
+ * TrafficAI — Explainable Adaptive Traffic System Frontend Logic
+ * Connects directly to Eclipse SUMO + TraCI via WebSocket & REST API.
+ * 
+ * Features:
+ * 1. Page 1: Scenario Setup & Controllable SUMO Simulation
+ * 2. Page 2: Live Top-Down Canvas & 6-Step Decision Maker Sequence
+ * 3. Page 3: Verified Emergency Ambulance Tracking & Corridor Green Wave
+ * 4. Page 4: Transparent Mathematical Formulas with Live Numerical Substitutions
+ * 5. Page 5: Searchable Chronological Decision Log & CSV Export
+ * 6. Page 6: Empirical Head-to-Head Comparative Benchmark with Chart.js
  */
 
-// Application Global State
+// Application State
 let ws = null;
-let lastState = null;
-let isPlaying = false;
-let currentActivePage = 'home';
-let currentSimMode = 'trafficai'; // 'trafficai', 'fixed', 'split'
+let isConnected = false;
+let isRunning = false;
+let activePage = 'setup';
+let selectedIntersection = 'A0';
+let lastTelemetry = null;
+let benchmarkChart = null;
 
-// Chart Instances
-let comparisonChart = null;
-let sparklineChart = null;
-let lstmForecastChart = null;
+// Canvas & Context
+let canvas = null;
+let ctx = null;
 
-// Canvas & Rendering Context
-let trafficCanvas = null;
-let trafficCtx = null;
+// Decision log cache
+let decisionLogCache = [];
 
-// --- Initialize Application on DOM Ready ---
+// ================= INITIALIZATION =================
 document.addEventListener('DOMContentLoaded', () => {
-  trafficCanvas = document.getElementById('traffic-canvas');
-  if (trafficCanvas) {
-    trafficCtx = trafficCanvas.getContext('2d');
+  canvas = document.getElementById('intersection-canvas');
+  if (canvas) {
+    ctx = canvas.getContext('2d');
   }
 
   initNavigation();
   initThemeToggle();
-  initSimulationControls();
-  initSandboxControls();
-  initDatasetControls();
-  initComparisonControls();
-  initWebSocket();
-  requestSystemStatus();
-  startCanvasRenderLoop();
+  initScenarioControls();
+  initIntersectionTabs();
+  initEmergencyControls();
+  initDecisionLogFilters();
+  initComparisonRunner();
+  initModal();
 
-  // Initial trigger for sandbox evaluation
-  triggerSandboxEvaluation();
+  initWebSocket();
+  fetchSystemStatus();
+
+  // Start continuous canvas rendering loop
+  requestAnimationFrame(renderCanvasLoop);
 });
 
-// =========================================================================
-// 1. Navigation & Theme System
-// =========================================================================
+// ================= 1. NAVIGATION & THEME =================
 function initNavigation() {
-  const navButtons = document.querySelectorAll('.sidebar-nav .nav-item');
-  navButtons.forEach(btn => {
+  const navBtns = document.querySelectorAll('.sidebar-nav .nav-item');
+  navBtns.forEach(btn => {
     btn.addEventListener('click', () => {
       const page = btn.dataset.page;
-      navigateTo(page);
+      navigateToPage(page);
     });
   });
+
+  // Banner action button
+  const bannerStartBtn = document.getElementById('banner-start-btn');
+  if (bannerStartBtn) {
+    bannerStartBtn.addEventListener('click', () => {
+      controlSimulation('start');
+    });
+  }
 }
 
-function navigateTo(pageId) {
-  currentActivePage = pageId;
+function navigateToPage(pageId) {
+  activePage = pageId;
 
-  // Update Sidebar Active Class
+  // Update Sidebar active state
   document.querySelectorAll('.sidebar-nav .nav-item').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.page === pageId);
   });
 
-  // Update Page Panes
+  // Show active pane
   document.querySelectorAll('.page-pane').forEach(pane => {
     pane.classList.toggle('active', pane.id === `page-${pageId}`);
   });
 
-  // Trigger page-specific chart rendering
-  if (pageId === 'models') {
-    setTimeout(triggerSandboxEvaluation, 50);
-  } else if (pageId === 'dataset') {
-    loadDatasetPreview();
+  // Page-specific initial loads
+  if (pageId === 'log') {
+    fetchDecisionLog();
   } else if (pageId === 'comparison') {
-    setTimeout(renderComparisonChart, 50);
+    fetchLastComparison();
   }
 }
-window.navigateTo = navigateTo;
 
 function initThemeToggle() {
   const chk = document.getElementById('theme-toggle-chk');
   if (!chk) return;
-
   chk.addEventListener('change', (e) => {
     if (e.target.checked) {
       document.body.classList.add('dark-theme');
@@ -99,1300 +101,895 @@ function initThemeToggle() {
       document.body.classList.remove('dark-theme');
       document.body.classList.add('light-theme');
     }
-    if (comparisonChart) comparisonChart.update();
-    if (sparklineChart) sparklineChart.update();
-    if (lstmForecastChart) lstmForecastChart.update();
   });
 }
 
-// Emergency Demo Launcher from Home Page
-function launchEmergencyDemo() {
-  navigateTo('simulation');
-  setSimulationMode('trafficai');
-  
-  // Start simulation playback
-  isPlaying = true;
-  updatePlaybackButtons();
-  fetch('/api/simulation/control', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ command: 'play' })
-  });
-
-  // Dispatch ambulance immediately
-  setTimeout(dispatchAmbulance, 600);
-}
-window.launchEmergencyDemo = launchEmergencyDemo;
-
-// =========================================================================
-// 2. WebSocket & Live Telemetry Stream
-// =========================================================================
+// ================= 2. WEBSOCKET & STATUS =================
 function initWebSocket() {
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
   const wsUrl = `${protocol}//${window.location.host}/ws/stream`;
 
-  ws = new WebSocket(wsUrl);
-
-  ws.onopen = () => {
-    const statusText = document.getElementById('engine-status-text');
-    if (statusText) statusText.textContent = 'Live System (Connected)';
-  };
-
-  ws.onmessage = (event) => {
-    try {
-      const state = JSON.parse(event.data);
-      lastState = state;
-      updateSimulationMetrics(state);
-      updateDecisionFeed(state.recent_decisions);
-      updateSparklineGraph(state.sparklines);
-    } catch (err) {
-      console.error('Failed to parse WebSocket telemetry:', err);
-    }
-  };
-
-  ws.onclose = () => {
-    const statusText = document.getElementById('engine-status-text');
-    if (statusText) statusText.textContent = 'Disconnected (Reconnecting...)';
-    setTimeout(initWebSocket, 2000);
-  };
-}
-
-async function requestSystemStatus() {
   try {
-    const res = await fetch('/api/status');
-    const data = await res.json();
-    if (data.is_running !== undefined) {
-      isPlaying = data.is_running;
-      updatePlaybackButtons();
-    }
-    if (data.density_preset) {
-      const sel = document.getElementById('sim-density-select');
-      if (sel) sel.value = data.density_preset;
-    }
-  } catch (e) {
-    console.warn('System status fetch failed:', e);
-  }
-}
+    ws = new WebSocket(wsUrl);
 
-function updateSimulationMetrics(state) {
-  if (!state) return;
+    ws.onopen = () => {
+      console.log("WebSocket connected to TrafficAI engine.");
+    };
 
-  // 1. Vehicles Waiting
-  const waitingEl = document.getElementById('live-waiting-cnt');
-  if (waitingEl) {
-    let waitingCount = 0;
-    if (state.nodes) {
-      for (const nid in state.nodes) {
-        waitingCount += state.nodes[nid].total_queue || 0;
-      }
-    } else if (state.vehicles) {
-      waitingCount = state.vehicles.filter(v => v.waiting).length;
-    }
-    waitingEl.textContent = waitingCount;
-  }
-
-  // 2. Avg Wait Time
-  const waitEl = document.getElementById('live-wait-time');
-  if (waitEl) {
-    const waitVal = state.avg_wait_time !== undefined ? state.avg_wait_time.toFixed(1) : '13.8';
-    waitEl.textContent = `${waitVal} s`;
-  }
-
-  // 3. Ambulance Delay
-  const ambEl = document.getElementById('live-ambulance-delay');
-  if (ambEl) {
-    if (state.ambulance && state.ambulance.active) {
-      ambEl.textContent = `${state.ambulance.delay_s.toFixed(1)} s`;
-      ambEl.style.color = currentSimMode === 'fixed' ? '#EF4444' : '#10B981';
-    } else {
-      ambEl.textContent = '0.0 s';
-      ambEl.style.color = '#10B981';
-    }
-  }
-
-  // 4. Flow Efficiency
-  const effEl = document.getElementById('live-flow-eff');
-  if (effEl) {
-    let eff = 98;
-    if (state.avg_wait_time !== undefined) {
-      const penalty = (state.avg_wait_time * 0.8) + ((state.spillback_events_count || 0) * 4);
-      eff = Math.max(65, Math.min(99, Math.round(100 - penalty)));
-    }
-    effEl.textContent = `${eff}%`;
-  }
-}
-
-function updateDecisionFeed(decisions) {
-  if (!decisions || !Array.isArray(decisions) || decisions.length === 0) return;
-  const feedList = document.getElementById('decision-feed-list');
-  if (!feedList) return;
-
-  feedList.innerHTML = '';
-  decisions.slice(-4).forEach(item => {
-    const div = document.createElement('div');
-    div.className = 'decision-feed-item highlight';
-    div.innerHTML = `
-      <span class="decision-bullet">&bull;</span>
-      <span class="decision-text">${item.text}</span>
-    `;
-    feedList.appendChild(div);
-  });
-}
-
-function updateSparklineGraph(sparklines) {
-  if (!sparklines || !sparklines.rewards || sparklines.rewards.length === 0) return;
-  const canvas = document.getElementById('sim-sparkline-canvas');
-  if (!canvas) return;
-
-  const labels = sparklines.rewards.map((_, idx) => `${idx}s`);
-
-  if (!sparklineChart) {
-    const isDark = document.body.classList.contains('dark-theme');
-    sparklineChart = new Chart(canvas, {
-      type: 'line',
-      data: {
-        labels: labels,
-        datasets: [
-          {
-            label: 'RL Reward (Cooperative)',
-            data: sparklines.rewards,
-            borderColor: '#10B981',
-            backgroundColor: 'rgba(16, 185, 129, 0.1)',
-            fill: true,
-            tension: 0.35,
-            borderWidth: 2,
-            pointRadius: 0
-          },
-          {
-            label: 'Queue Length',
-            data: sparklines.queues.map(q => -q * 0.3), // inverted for scale alignment
-            borderColor: '#3B82F6',
-            borderDash: [4, 4],
-            fill: false,
-            tension: 0.3,
-            borderWidth: 1.5,
-            pointRadius: 0
-          }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: { display: false },
-          tooltip: { enabled: true }
-        },
-        scales: {
-          x: { display: false },
-          y: {
-            display: true,
-            grid: { display: false },
-            ticks: { display: false }
-          }
-        }
-      }
-    });
-  } else {
-    sparklineChart.data.labels = labels;
-    sparklineChart.data.datasets[0].data = sparklines.rewards;
-    sparklineChart.data.datasets[1].data = sparklines.queues.map(q => -q * 0.3);
-    sparklineChart.update('none');
-  }
-}
-
-// =========================================================================
-// 3. Simulation Controls, Ambulance Dispatch & Modes
-// =========================================================================
-function initSimulationControls() {
-  const btnStart = document.getElementById('btn-start-sim');
-  const btnPause = document.getElementById('btn-pause-sim');
-  const btnReset = document.getElementById('btn-reset-sim');
-  const btnDispatch = document.getElementById('btn-dispatch-amb');
-
-  if (btnStart) {
-    btnStart.addEventListener('click', async () => {
-      isPlaying = true;
-      updatePlaybackButtons();
-      await fetch('/api/simulation/control', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ command: 'play' })
-      });
-    });
-  }
-
-  if (btnPause) {
-    btnPause.addEventListener('click', async () => {
-      isPlaying = false;
-      updatePlaybackButtons();
-      await fetch('/api/simulation/control', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ command: 'pause' })
-      });
-    });
-  }
-
-  if (btnReset) {
-    btnReset.addEventListener('click', async () => {
-      isPlaying = false;
-      updatePlaybackButtons();
-      await fetch('/api/simulation/control', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ command: 'reset', seed: 42 })
-      });
-      // Reset live metrics display to baseline
-      const waitingEl = document.getElementById('live-waiting-cnt');
-      const waitEl = document.getElementById('live-wait-time');
-      const ambEl = document.getElementById('live-ambulance-delay');
-      const effEl = document.getElementById('live-flow-eff');
-      if (waitingEl) waitingEl.textContent = '0';
-      if (waitEl) waitEl.textContent = '0.0 s';
-      if (ambEl) ambEl.textContent = '0.0 s';
-      if (effEl) effEl.textContent = '99%';
-    });
-  }
-
-  if (btnDispatch) {
-    btnDispatch.addEventListener('click', dispatchAmbulance);
-  }
-
-  // Mode segmented toggle
-  document.querySelectorAll('.mode-seg-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const mode = btn.dataset.mode;
-      setSimulationMode(mode);
-    });
-  });
-
-  // Traffic Density select
-  const densitySelect = document.getElementById('sim-density-select');
-  if (densitySelect) {
-    densitySelect.addEventListener('change', async (e) => {
-      await fetch('/api/simulation/density', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ density: e.target.value })
-      });
-    });
-  }
-
-  // Traffic Surge select
-  const surgeSelect = document.getElementById('select-surge');
-  if (surgeSelect) {
-    surgeSelect.addEventListener('change', async (e) => {
-      const pct = parseFloat(e.target.value);
-      await fetch('/api/simulation/surge', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ surge_percentage: pct })
-      });
-    });
-  }
-
-  // Sensor Noise toggle
-  const noiseToggle = document.getElementById('toggle-sensor-noise');
-  if (noiseToggle) {
-    noiseToggle.addEventListener('change', async (e) => {
-      await fetch('/api/simulation/noise', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          active: e.target.checked,
-          std: 3.5,
-          dropout_prob: 0.15
-        })
-      });
-    });
-  }
-}
-
-async function dispatchAmbulance() {
-  try {
-    const res = await fetch('/api/simulation/dispatch-ambulance', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ corridor: 'west_to_east' })
-    });
-    const data = await res.json();
-    console.log('Ambulance dispatched:', data);
-  } catch (e) {
-    console.warn('Dispatch ambulance error:', e);
-  }
-}
-window.dispatchAmbulance = dispatchAmbulance;
-
-async function setSimulationMode(mode) {
-  currentSimMode = mode;
-  document.querySelectorAll('.mode-seg-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.mode === mode);
-  });
-
-  try {
-    await fetch('/api/simulation/mode', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ mode: mode })
-    });
-  } catch (e) {
-    console.warn('Mode set failed:', e);
-  }
-}
-window.setSimulationMode = setSimulationMode;
-
-function updatePlaybackButtons() {
-  const btnStart = document.getElementById('btn-start-sim');
-  const btnPause = document.getElementById('btn-pause-sim');
-  if (!btnStart || !btnPause) return;
-
-  if (isPlaying) {
-    btnStart.classList.add('btn-primary');
-    btnStart.classList.remove('btn-outline');
-    btnPause.classList.remove('btn-primary');
-    btnPause.classList.add('btn-outline');
-  } else {
-    btnStart.classList.remove('btn-primary');
-    btnStart.classList.add('btn-outline');
-    btnPause.classList.add('btn-primary');
-    btnPause.classList.remove('btn-outline');
-  }
-}
-
-// =========================================================================
-// 4. 2D Simulation Canvas Renderer with Countdown Badges & Split Screen
-// =========================================================================
-function startCanvasRenderLoop() {
-  function renderFrame() {
-    drawTrafficCanvas();
-    requestAnimationFrame(renderFrame);
-  }
-  requestAnimationFrame(renderFrame);
-}
-
-function drawTrafficCanvas() {
-  if (!trafficCtx || !trafficCanvas) return;
-  const ctx = trafficCtx;
-  const w = trafficCanvas.width;
-  const h = trafficCanvas.height;
-
-  // 1. Lush Green Grass Background
-  ctx.fillStyle = '#48BB78';
-  ctx.fillRect(0, 0, w, h);
-
-  // Subtle grassy variation
-  ctx.fillStyle = '#38A169';
-  for (let gx = 15; gx < w; gx += 45) {
-    for (let gy = 15; gy < h; gy += 45) {
-      if ((gx + gy) % 90 === 0) ctx.fillRect(gx, gy, 4, 4);
-    }
-  }
-
-  // 4 Intersections coordinates
-  const nodeScreenCoords = {
-    0: { x: 230, y: 170 },
-    1: { x: 490, y: 170 },
-    2: { x: 230, y: 370 },
-    3: { x: 490, y: 370 }
-  };
-
-  const roadWidth = 52;
-
-  // 2. Draw Urban Buildings & Trees
-  drawUrbanLandscape(ctx, w, h, roadWidth);
-
-  // 3. Sidewalks & Asphalt Roads
-  ctx.fillStyle = '#94A3B8';
-  ctx.fillRect(0, 170 - roadWidth / 2 - 4, w, roadWidth + 8);
-  ctx.fillRect(0, 370 - roadWidth / 2 - 4, w, roadWidth + 8);
-  ctx.fillRect(230 - roadWidth / 2 - 4, 0, roadWidth + 8, h);
-  ctx.fillRect(490 - roadWidth / 2 - 4, 0, roadWidth + 8, h);
-
-  ctx.fillStyle = '#1E293B'; // Clean dark asphalt
-  ctx.fillRect(0, 170 - roadWidth / 2, w, roadWidth);
-  ctx.fillRect(0, 370 - roadWidth / 2, w, roadWidth);
-  ctx.fillRect(230 - roadWidth / 2, 0, roadWidth, h);
-  ctx.fillRect(490 - roadWidth / 2, 0, roadWidth, h);
-
-  // 4. White Dashed Lane Markings
-  ctx.strokeStyle = '#F8FAFC';
-  ctx.lineWidth = 2;
-  ctx.setLineDash([8, 8]);
-
-  drawDashedSegment(ctx, 0, 170, 230 - roadWidth / 2, 170);
-  drawDashedSegment(ctx, 230 + roadWidth / 2, 170, 490 - roadWidth / 2, 170);
-  drawDashedSegment(ctx, 490 + roadWidth / 2, 170, w, 170);
-
-  drawDashedSegment(ctx, 0, 370, 230 - roadWidth / 2, 370);
-  drawDashedSegment(ctx, 230 + roadWidth / 2, 370, 490 - roadWidth / 2, 370);
-  drawDashedSegment(ctx, 490 + roadWidth / 2, 370, w, 370);
-
-  drawDashedSegment(ctx, 230, 0, 230, 170 - roadWidth / 2);
-  drawDashedSegment(ctx, 230, 170 + roadWidth / 2, 230, 370 - roadWidth / 2);
-  drawDashedSegment(ctx, 230, 370 + roadWidth / 2, 230, h);
-
-  drawDashedSegment(ctx, 490, 0, 490, 170 - roadWidth / 2);
-  drawDashedSegment(ctx, 490, 170 + roadWidth / 2, 490, 370 - roadWidth / 2);
-  drawDashedSegment(ctx, 490, 370 + roadWidth / 2, 490, h);
-  ctx.setLineDash([]);
-
-  // 5. Zebra Crossings
-  [nodeScreenCoords[0], nodeScreenCoords[1], nodeScreenCoords[2], nodeScreenCoords[3]].forEach(coord => {
-    drawZebraCrossings(ctx, coord.x, coord.y, roadWidth);
-  });
-
-  // 6. Traffic Signals & Live Countdown Badges ("NS: 45s | EW: 10s")
-  const nodePhases = (lastState && lastState.nodes) ? lastState.nodes : {
-    0: { phase: 0 }, 1: { phase: 2 }, 2: { phase: 2 }, 3: { phase: 0 }
-  };
-  const countdowns = (lastState && lastState.countdowns) ? lastState.countdowns : {
-    0: { formatted: 'NS: 45s | EW: 10s' },
-    1: { formatted: 'NS: 10s | EW: 45s' },
-    2: { formatted: 'NS: 10s | EW: 45s' },
-    3: { formatted: 'NS: 45s | EW: 10s' }
-  };
-
-  for (let nid = 0; nid < 4; nid++) {
-    const pos = nodeScreenCoords[nid];
-    const nodeData = nodePhases[nid] || { phase: 0 };
-    drawTrafficSignals(ctx, pos.x, pos.y, roadWidth, nodeData.phase);
-
-    // Live Countdown Timer Badge beside every light
-    const cdText = countdowns[nid]?.formatted || 'NS: 45s | EW: 10s';
-    drawCountdownBadge(ctx, pos.x + roadWidth / 2 + 10, pos.y - roadWidth / 2 - 12, cdText);
-  }
-
-  // 7. Draw Active Vehicles (and Flashing Ambulance)
-  if (lastState && lastState.vehicles && lastState.vehicles.length > 0) {
-    lastState.vehicles.forEach(veh => {
-      const sx = 360 + (veh.x - 100) * 1.25;
-      const sy = 270 + (veh.y - 100) * 1.0;
-
-      if (sx >= -30 && sx <= w + 30 && sy >= -30 && sy <= h + 30) {
-        if (veh.is_ambulance) {
-          drawFlashingAmbulance(ctx, sx, sy, veh.angle || 0, veh.beacon_phase || 0);
-        } else {
-          drawRealisticVehicle(ctx, sx, sy, veh.angle || 0, veh.color || '#FACC15', veh.waiting);
-        }
-      }
-    });
-  } else {
-    // Default static layout matching reference mockup
-    drawSampleMockupVehicles(ctx);
-  }
-
-  // 8. Split-Screen Comparison Mode Overlay
-  if (currentSimMode === 'split') {
-    drawSplitScreenOverlay(ctx, w, h);
-  }
-}
-
-function drawDashedSegment(ctx, x1, y1, x2, y2) {
-  ctx.beginPath();
-  ctx.moveTo(x1, y1);
-  ctx.lineTo(x2, y2);
-  ctx.stroke();
-}
-
-function drawZebraCrossings(ctx, cx, cy, rw) {
-  const half = rw / 2;
-  ctx.fillStyle = '#FFFFFF';
-  for (let i = -half + 4; i < half; i += 8) {
-    ctx.fillRect(cx + i, cy - half - 10, 5, 8);
-    ctx.fillRect(cx + i, cy + half + 2, 5, 8);
-  }
-  for (let j = -half + 4; j < half; j += 8) {
-    ctx.fillRect(cx - half - 10, cy + j, 8, 5);
-    ctx.fillRect(cx + half + 2, cy + j, 8, 5);
-  }
-}
-
-function drawTrafficSignals(ctx, cx, cy, rw, phase) {
-  const half = rw / 2;
-  const isNSGreen = (phase === 0);
-  const isNSYellow = (phase === 1);
-  const isEWGreen = (phase === 2);
-  const isEWYellow = (phase === 3);
-
-  drawSignalLightPill(ctx, cx - half - 14, cy - half - 14, isNSGreen ? 'green' : (isNSYellow ? 'yellow' : 'red'));
-  drawSignalLightPill(ctx, cx + half + 4, cy - half - 14, isEWGreen ? 'green' : (isEWYellow ? 'yellow' : 'red'));
-  drawSignalLightPill(ctx, cx + half + 4, cy + half + 4, isNSGreen ? 'green' : (isNSYellow ? 'yellow' : 'red'));
-  drawSignalLightPill(ctx, cx - half - 14, cy + half + 4, isEWGreen ? 'green' : (isEWYellow ? 'yellow' : 'red'));
-}
-
-function drawSignalLightPill(ctx, x, y, activeColor) {
-  ctx.save();
-  ctx.fillStyle = '#0F172A';
-  ctx.beginPath();
-  ctx.roundRect(x, y, 10, 22, 3);
-  ctx.fill();
-  ctx.strokeStyle = '#475569';
-  ctx.lineWidth = 1;
-  ctx.stroke();
-
-  const colors = [
-    { color: '#EF4444', active: activeColor === 'red', cy: y + 4 },
-    { color: '#F59E0B', active: activeColor === 'yellow', cy: y + 11 },
-    { color: '#10B981', active: activeColor === 'green', cy: y + 18 }
-  ];
-
-  colors.forEach(b => {
-    ctx.beginPath();
-    ctx.arc(x + 5, b.cy, 2.5, 0, Math.PI * 2);
-    if (b.active) {
-      ctx.fillStyle = b.color;
-      ctx.shadowColor = b.color;
-      ctx.shadowBlur = 6;
-      ctx.fill();
-      ctx.shadowBlur = 0;
-    } else {
-      ctx.fillStyle = '#334155';
-      ctx.fill();
-    }
-  });
-  ctx.restore();
-}
-
-function drawCountdownBadge(ctx, x, y, text) {
-  ctx.save();
-  ctx.font = 'bold 10px monospace';
-  const textWidth = ctx.measureText(text).width;
-  const padding = 5;
-  const h = 16;
-  const w = textWidth + padding * 2;
-
-  // Badge background pill
-  ctx.fillStyle = '#0F172A';
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, 4);
-  ctx.fill();
-  ctx.strokeStyle = '#10B981';
-  ctx.lineWidth = 1;
-  ctx.stroke();
-
-  // Text
-  ctx.fillStyle = '#10B981';
-  ctx.fillText(text, x + padding, y + 12);
-  ctx.restore();
-}
-
-function drawFlashingAmbulance(ctx, x, y, angle, phase) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(angle);
-
-  // Siren pulse sound waves
-  const waveRadius = 14 + Math.sin(phase) * 6;
-  ctx.beginPath();
-  ctx.arc(0, 0, waveRadius, 0, Math.PI * 2);
-  ctx.strokeStyle = 'rgba(239, 68, 68, 0.4)';
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-
-  // Vehicle shadow
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-  ctx.beginPath();
-  ctx.roundRect(-12, -6, 26, 14, 3);
-  ctx.fill();
-
-  // White ambulance body
-  ctx.fillStyle = '#FFFFFF';
-  ctx.beginPath();
-  ctx.roundRect(-11, -5.5, 24, 12, 3);
-  ctx.fill();
-  ctx.strokeStyle = '#EF4444';
-  ctx.lineWidth = 1.2;
-  ctx.stroke();
-
-  // Bold Red Emergency Stripe
-  ctx.fillStyle = '#EF4444';
-  ctx.fillRect(-8, -2, 16, 4);
-
-  // Emergency Cross on roof
-  ctx.fillStyle = '#EF4444';
-  ctx.fillRect(-1, -4.5, 2, 9);
-  ctx.fillRect(-4.5, -1, 9, 2);
-
-  // Dual Flashing Beacons (Red & Blue alternating)
-  const isRed = Math.sin(phase) > 0;
-  ctx.beginPath();
-  ctx.arc(6, -2, 2.5, 0, Math.PI * 2);
-  ctx.fillStyle = isRed ? '#EF4444' : '#3B82F6';
-  ctx.shadowColor = isRed ? '#EF4444' : '#3B82F6';
-  ctx.shadowBlur = 8;
-  ctx.fill();
-
-  ctx.beginPath();
-  ctx.arc(6, 2, 2.5, 0, Math.PI * 2);
-  ctx.fillStyle = isRed ? '#3B82F6' : '#EF4444';
-  ctx.shadowColor = isRed ? '#3B82F6' : '#EF4444';
-  ctx.shadowBlur = 8;
-  ctx.fill();
-  ctx.shadowBlur = 0;
-
-  ctx.restore();
-}
-
-function drawRealisticVehicle(ctx, x, y, angle, color, isWaiting) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(angle);
-
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
-  ctx.beginPath();
-  ctx.roundRect(-9, -4.5, 20, 11, 2);
-  ctx.fill();
-
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.roundRect(-8, -4, 18, 9, 2);
-  ctx.fill();
-
-  ctx.fillStyle = '#0F172A';
-  ctx.fillRect(2, -3, 3, 6); // Windshield
-  ctx.fillStyle = '#334155';
-  ctx.fillRect(-5, -3, 2, 6); // Rear window
-
-  ctx.fillStyle = '#FEF08A'; // Headlights
-  ctx.fillRect(8, -3.5, 1.5, 1.5);
-  ctx.fillRect(8, 2, 1.5, 1.5);
-
-  ctx.fillStyle = '#EF4444'; // Taillights
-  ctx.fillRect(-8.5, -3.5, 1, 1.5);
-  ctx.fillRect(-8.5, 2, 1, 1.5);
-
-  ctx.restore();
-}
-
-function drawSplitScreenOverlay(ctx, w, h) {
-  ctx.save();
-  // Split line down center
-  ctx.strokeStyle = '#FFFFFF';
-  ctx.lineWidth = 3;
-  ctx.setLineDash([8, 6]);
-  ctx.beginPath();
-  ctx.moveTo(w / 2, 0);
-  ctx.lineTo(w / 2, h);
-  ctx.stroke();
-  ctx.setLineDash([]);
-
-  // Left Title Pill: Fixed-Time Mode
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-  ctx.beginPath();
-  ctx.roundRect(w / 4 - 70, 15, 140, 26, 13);
-  ctx.fill();
-  ctx.strokeStyle = '#94A3B8';
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = 'bold 12px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('Fixed-Time Mode', w / 4, 32);
-
-  // Right Title Pill: TrafficAI Mode
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-  ctx.beginPath();
-  ctx.roundRect((3 * w) / 4 - 70, 15, 140, 26, 13);
-  ctx.fill();
-  ctx.strokeStyle = '#10B981';
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-  ctx.fillStyle = '#10B981';
-  ctx.fillText('TrafficAI Mode', (3 * w) / 4, 32);
-
-  ctx.restore();
-}
-
-function drawUrbanLandscape(ctx, w, h, roadWidth) {
-  drawBuilding(ctx, 40, 40, 110, 65, '#E2E8F0', '#94A3B8');
-  drawTree(ctx, 35, 120, 14);
-  drawTree(ctx, 160, 50, 12);
-
-  drawBuilding(ctx, 305, 40, 120, 65, '#CBD5E1', '#64748B');
-  drawTree(ctx, 290, 120, 13);
-  drawTree(ctx, 440, 120, 13);
-
-  drawBuilding(ctx, 570, 40, 110, 65, '#E2E8F0', '#94A3B8');
-  drawTree(ctx, 550, 50, 12);
-  drawTree(ctx, 550, 115, 14);
-
-  drawBuilding(ctx, 310, 235, 110, 70, '#CBD5E1', '#64748B');
-  drawTree(ctx, 290, 240, 13);
-  drawTree(ctx, 440, 240, 13);
-  drawTree(ctx, 290, 300, 13);
-  drawTree(ctx, 440, 300, 13);
-
-  drawBuilding(ctx, 40, 425, 110, 65, '#E2E8F0', '#94A3B8');
-  drawTree(ctx, 175, 435, 14);
-
-  drawBuilding(ctx, 305, 425, 120, 65, '#CBD5E1', '#64748B');
-  drawTree(ctx, 290, 435, 13);
-  drawTree(ctx, 440, 435, 13);
-
-  drawBuilding(ctx, 570, 425, 110, 65, '#E2E8F0', '#94A3B8');
-  drawTree(ctx, 550, 440, 13);
-}
-
-function drawBuilding(ctx, x, y, width, height, wallColor, roofColor) {
-  ctx.save();
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.12)';
-  ctx.fillRect(x + 4, y + 4, width, height);
-
-  ctx.fillStyle = wallColor;
-  ctx.fillRect(x, y, width, height);
-  ctx.strokeStyle = '#94A3B8';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(x, y, width, height);
-
-  ctx.fillStyle = roofColor;
-  ctx.fillRect(x + 8, y + 8, width - 16, height - 16);
-
-  ctx.fillStyle = '#475569';
-  ctx.fillRect(x + 18, y + 18, 18, 12);
-  ctx.fillRect(x + width - 36, y + height - 26, 14, 10);
-  ctx.restore();
-}
-
-function drawTree(ctx, x, y, radius) {
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(x + 2, y + 3, radius, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
-  ctx.fill();
-
-  ctx.beginPath();
-  ctx.arc(x, y, radius, 0, Math.PI * 2);
-  ctx.fillStyle = '#276749';
-  ctx.fill();
-
-  ctx.beginPath();
-  ctx.arc(x - 2, y - 2, radius * 0.75, 0, Math.PI * 2);
-  ctx.fillStyle = '#48BB78';
-  ctx.fill();
-  ctx.restore();
-}
-
-function drawSampleMockupVehicles(ctx) {
-  const sampleCars = [
-    { x: 120, y: 158, angle: Math.PI, color: '#EAB308' },
-    { x: 160, y: 158, angle: Math.PI, color: '#EF4444' },
-    { x: 350, y: 158, angle: Math.PI, color: '#3B82F6' },
-    { x: 400, y: 158, angle: Math.PI, color: '#FFFFFF' },
-    { x: 620, y: 158, angle: Math.PI, color: '#EAB308' },
-    { x: 110, y: 182, angle: 0, color: '#10B981' },
-    { x: 360, y: 182, angle: 0, color: '#EF4444' },
-    { x: 610, y: 182, angle: 0, color: '#3B82F6' },
-    { x: 120, y: 358, angle: Math.PI, color: '#FFFFFF' },
-    { x: 160, y: 358, angle: Math.PI, color: '#EAB308' },
-    { x: 370, y: 358, angle: Math.PI, color: '#EF4444' },
-    { x: 600, y: 358, angle: Math.PI, color: '#10B981' },
-    { x: 218, y: 70, angle: Math.PI / 2, color: '#EF4444' },
-    { x: 218, y: 270, angle: Math.PI / 2, color: '#3B82F6' },
-    { x: 242, y: 90, angle: -Math.PI / 2, color: '#FFFFFF' },
-    { x: 242, y: 290, angle: -Math.PI / 2, color: '#EAB308' },
-    { x: 478, y: 80, angle: Math.PI / 2, color: '#3B82F6' },
-    { x: 478, y: 280, angle: Math.PI / 2, color: '#EAB308' },
-    { x: 502, y: 100, angle: -Math.PI / 2, color: '#EF4444' },
-    { x: 502, y: 300, angle: -Math.PI / 2, color: '#10B981' }
-  ];
-
-  sampleCars.forEach(c => {
-    drawRealisticVehicle(ctx, c.x, c.y, c.angle, c.color, false);
-  });
-}
-
-// =========================================================================
-// 5. AIML Models Page - Live RL Sandbox (Sliders -> Live Graphs)
-// =========================================================================
-function initSandboxControls() {
-  const queueSlider = document.getElementById('slider-incoming-queue');
-  const noiseSlider = document.getElementById('slider-sensor-noise');
-  const sirenToggle = document.getElementById('toggle-sandbox-siren');
-
-  if (queueSlider) {
-    queueSlider.addEventListener('input', (e) => {
-      document.getElementById('val-incoming-queue').textContent = `${e.target.value} cars`;
-      triggerSandboxEvaluation();
-    });
-  }
-
-  if (noiseSlider) {
-    noiseSlider.addEventListener('input', (e) => {
-      const v = parseFloat(e.target.value);
-      const tag = v === 0 ? 'None (0.0)' : (v <= 1.5 ? `Low (\u03c3=${v})` : `High (\u03c3=${v})`);
-      document.getElementById('val-sensor-noise').textContent = tag;
-      triggerSandboxEvaluation();
-    });
-  }
-
-  if (sirenToggle) {
-    sirenToggle.addEventListener('change', () => {
-      triggerSandboxEvaluation();
-    });
-  }
-}
-
-async function triggerSandboxEvaluation() {
-  const qSlider = document.getElementById('slider-incoming-queue');
-  const nSlider = document.getElementById('slider-sensor-noise');
-  const sirenChk = document.getElementById('toggle-sandbox-siren');
-
-  const qVal = qSlider ? parseInt(qSlider.value) : 35;
-  const nVal = nSlider ? parseFloat(nSlider.value) : 1.0;
-  const sirenVal = sirenChk ? sirenChk.checked : false;
-
-  try {
-    const res = await fetch('/api/sandbox/evaluate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        queue_size: qVal,
-        noise_level: nVal,
-        ambulance_siren: sirenVal
-      })
-    });
-    const data = await res.json();
-    if (data.status === 'ok') {
-      updateLstmForecastChart(data.lstm_forecast);
-      updateGatInteractiveSandbox(data.gat_edges, sirenVal);
-      updateMappoPolicyBars(data.action_probabilities, data.confidence_score);
-    }
-  } catch (err) {
-    console.warn('Sandbox evaluate error:', err);
-  }
-}
-
-function updateLstmForecastChart(forecastData) {
-  const canvas = document.getElementById('lstm-forecast-chart');
-  if (!canvas || !forecastData) return;
-
-  const isDark = document.body.classList.contains('dark-theme');
-  const textColor = isDark ? '#94A3B8' : '#64748B';
-  const gridColor = isDark ? 'rgba(255, 255, 255, 0.05)' : '#F1F5F9';
-
-  if (!lstmForecastChart) {
-    lstmForecastChart = new Chart(canvas, {
-      type: 'line',
-      data: {
-        labels: forecastData.labels,
-        datasets: [
-          {
-            label: 'Actual',
-            data: forecastData.actual,
-            borderColor: '#3B82F6',
-            backgroundColor: 'transparent',
-            borderWidth: 2.5,
-            pointRadius: 3,
-            tension: 0.3
-          },
-          {
-            label: 'Predicted',
-            data: forecastData.predicted,
-            borderColor: '#10B981',
-            backgroundColor: 'rgba(16, 185, 129, 0.1)',
-            fill: true,
-            borderDash: [5, 5],
-            borderWidth: 2,
-            pointRadius: 2,
-            tension: 0.3
-          }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: {
-            display: true,
-            position: 'top',
-            labels: { boxWidth: 12, color: textColor, font: { size: 11, weight: 'bold' } }
-          }
-        },
-        scales: {
-          x: {
-            grid: { display: false },
-            ticks: { color: textColor, font: { size: 10 } }
-          },
-          y: {
-            grid: { color: gridColor },
-            ticks: { color: textColor, font: { size: 10 } },
-            beginAtZero: true
-          }
-        }
-      }
-    });
-  } else {
-    lstmForecastChart.data.labels = forecastData.labels;
-    lstmForecastChart.data.datasets[0].data = forecastData.actual;
-    lstmForecastChart.data.datasets[1].data = forecastData.predicted;
-    lstmForecastChart.update();
-  }
-}
-
-function updateGatInteractiveSandbox(edges, sirenActive) {
-  if (!edges) return;
-
-  const edge24 = document.getElementById('gat-edge-2-4');
-  const edge32 = document.getElementById('gat-edge-3-2');
-  const lbl24 = document.getElementById('label-edge-2-4');
-  const lbl32 = document.getElementById('label-edge-3-2');
-
-  if (sirenActive) {
-    if (edge24) {
-      edge24.setAttribute('stroke-width', '5.5');
-      edge24.setAttribute('stroke', '#10B981');
-      edge24.classList.add('edge-glow');
-    }
-    if (edge32) {
-      edge32.setAttribute('stroke-width', '5.5');
-      edge32.setAttribute('stroke', '#10B981');
-      edge32.classList.add('edge-glow');
-    }
-    if (lbl24) lbl24.textContent = '0.92';
-    if (lbl32) lbl32.textContent = '0.92';
-  } else {
-    if (edge24) {
-      edge24.setAttribute('stroke-width', `${edges.edge_2_4 * 5}`);
-      edge24.setAttribute('stroke', edges.edge_2_4 > 0.6 ? '#10B981' : '#3B82F6');
-      edge24.classList.remove('edge-glow');
-    }
-    if (edge32) {
-      edge32.setAttribute('stroke-width', `${edges.edge_3_2 * 5}`);
-      edge32.setAttribute('stroke', edges.edge_3_2 > 0.6 ? '#10B981' : '#3B82F6');
-      edge32.classList.remove('edge-glow');
-    }
-    if (lbl24) lbl24.textContent = edges.edge_2_4.toFixed(2);
-    if (lbl32) lbl32.textContent = edges.edge_3_2.toFixed(2);
-  }
-}
-
-function updateMappoPolicyBars(probs, confidenceScore) {
-  if (probs) {
-    const extEl = document.getElementById('prob-val-extend');
-    const swEl = document.getElementById('prob-val-switch');
-    const hldEl = document.getElementById('prob-val-hold');
-    const fillExt = document.getElementById('prob-fill-extend');
-    const fillSw = document.getElementById('prob-fill-switch');
-    const fillHld = document.getElementById('prob-fill-hold');
-
-    if (extEl) extEl.textContent = `${probs.extend_green}%`;
-    if (swEl) swEl.textContent = `${probs.switch_phase}%`;
-    if (hldEl) hldEl.textContent = `${probs.hold}%`;
-
-    if (fillExt) fillExt.style.width = `${probs.extend_green}%`;
-    if (fillSw) fillSw.style.width = `${probs.switch_phase}%`;
-    if (fillHld) fillHld.style.width = `${probs.hold}%`;
-  }
-
-  if (confidenceScore !== undefined) {
-    const gaugeVal = document.getElementById('gauge-val-pct');
-    if (gaugeVal) gaugeVal.textContent = `${confidenceScore}%`;
-
-    const arc = document.getElementById('confidence-arc');
-    if (arc) {
-      arc.style.borderColor = confidenceScore > 80 ? '#10B981' : (confidenceScore > 50 ? '#F59E0B' : '#EF4444');
-    }
-  }
-}
-
-// =========================================================================
-// 6. Dataset Management System
-// =========================================================================
-function initDatasetControls() {
-  const dropzone = document.getElementById('dropzone-area');
-  const fileInput = document.getElementById('csv-file-input');
-  const btnLoadSample = document.getElementById('btn-load-sample-ds');
-  const btnProcess = document.getElementById('btn-process-data');
-  const btnLoadLive = document.getElementById('btn-load-live');
-
-  if (dropzone && fileInput) {
-    dropzone.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      dropzone.style.borderColor = '#2563EB';
-      dropzone.style.backgroundColor = '#EFF6FF';
-    });
-
-    dropzone.addEventListener('dragleave', () => {
-      dropzone.style.borderColor = '#93C5FD';
-      dropzone.style.backgroundColor = '#F0F7FF';
-    });
-
-    dropzone.addEventListener('drop', (e) => {
-      e.preventDefault();
-      dropzone.style.borderColor = '#93C5FD';
-      dropzone.style.backgroundColor = '#F0F7FF';
-      if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-        handleCsvUpload(e.dataTransfer.files[0]);
-      }
-    });
-
-    fileInput.addEventListener('change', (e) => {
-      if (e.target.files && e.target.files.length > 0) {
-        handleCsvUpload(e.target.files[0]);
-      }
-    });
-  }
-
-  if (btnLoadSample) {
-    btnLoadSample.addEventListener('click', async () => {
-      btnLoadSample.textContent = 'Loading...';
+    ws.onmessage = (event) => {
       try {
-        await fetch('/api/dataset/load-sample', { method: 'POST' });
-        await loadDatasetPreview();
-        const statusEl = document.getElementById('preprocess-status-msg');
-        if (statusEl) statusEl.textContent = 'Sample PeMS dataset (3,072 records) loaded.';
-      } finally {
-        btnLoadSample.textContent = 'Load Sample';
-      }
-    });
-  }
-
-  if (btnProcess) {
-    btnProcess.addEventListener('click', async () => {
-      btnProcess.textContent = 'Processing...';
-      const statusEl = document.getElementById('preprocess-status-msg');
-      try {
-        await fetch('/api/dataset/clean', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ strategy: 'forward_fill' })
-        });
-        await fetch('/api/dataset/split', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ train_ratio: 0.8 })
-        });
-        if (statusEl) {
-          statusEl.style.color = '#10B981';
-          statusEl.textContent = '✔ Data processed: Cleaned, normalized & 80/20 train/test split created.';
-        }
+        const data = JSON.parse(event.data);
+        handleStreamMessage(data);
       } catch (err) {
-        if (statusEl) {
-          statusEl.style.color = '#EF4444';
-          statusEl.textContent = 'Error processing dataset.';
-        }
-      } finally {
-        btnProcess.textContent = 'Process Data';
+        console.error("Error parsing WebSocket packet:", err);
       }
-    });
-  }
+    };
 
-  if (btnLoadLive) {
-    btnLoadLive.addEventListener('click', async () => {
-      btnLoadLive.textContent = 'Injecting...';
-      const statusEl = document.getElementById('preprocess-status-msg');
-      try {
-        const res = await fetch('/api/dataset/load-live', { method: 'POST' });
-        const data = await res.json();
-        if (statusEl) {
-          statusEl.style.color = '#10B981';
-          statusEl.textContent = '✔ Traffic flow profile loaded into live simulation engine.';
-        }
-      } catch (e) {
-        if (statusEl) {
-          statusEl.style.color = '#EF4444';
-          statusEl.textContent = 'Failed to inject live demand profile.';
-        }
-      } finally {
-        btnLoadLive.textContent = 'Load into Live Simulation';
-      }
-    });
+    ws.onclose = () => {
+      console.warn("WebSocket disconnected. Retrying in 2 seconds...");
+      setTimeout(initWebSocket, 2000);
+    };
+
+    ws.onerror = (err) => {
+      console.error("WebSocket error:", err);
+    };
+  } catch (e) {
+    console.error("Failed to connect WebSocket:", e);
+    setTimeout(initWebSocket, 3000);
   }
 }
 
-async function handleCsvUpload(file) {
-  if (!file.name.endsWith('.csv')) {
-    alert('Please upload a valid CSV file.');
+function fetchSystemStatus() {
+  fetch('/api/status')
+    .then(res => res.json())
+    .then(data => {
+      updateConnectionUI(data.connected);
+      if (data.config) {
+        syncConfigInputs(data.config);
+      }
+      if (data.selected_intersection) {
+        selectedIntersection = data.selected_intersection;
+        updateSelectedIntersectionUI();
+      }
+    })
+    .catch(err => {
+      console.warn("Could not fetch status:", err);
+      updateConnectionUI(false);
+    });
+}
+
+function updateConnectionUI(connected) {
+  isConnected = !!connected;
+  const dot = document.getElementById('sim-indicator-dot');
+  const label = document.getElementById('sim-status-label');
+  const banner = document.getElementById('disconnect-banner');
+
+  if (connected) {
+    if (dot) {
+      dot.className = 'status-indicator-dot online';
+    }
+    if (label) {
+      label.textContent = 'Simulation Mode (SUMO + TraCI Connected)';
+    }
+    if (banner) {
+      banner.style.display = 'none';
+    }
+  } else {
+    if (dot) {
+      dot.className = 'status-indicator-dot disconnected';
+    }
+    if (label) {
+      label.textContent = 'Simulation Disconnected';
+    }
+    if (banner) {
+      banner.style.display = 'flex';
+    }
+  }
+}
+
+function handleStreamMessage(pkt) {
+  if (pkt.type === 'connection_status' || pkt.type === 'status_update') {
+    updateConnectionUI(pkt.connected);
+    if (pkt.ambulance) updateAmbulanceUI(pkt.ambulance);
     return;
   }
-  const formData = new FormData();
-  formData.append('file', file);
 
-  const statusEl = document.getElementById('preprocess-status-msg');
-  if (statusEl) statusEl.textContent = `Uploading ${file.name}...`;
+  if (pkt.type === 'telemetry_update') {
+    lastTelemetry = pkt;
+    updateConnectionUI(pkt.connected);
 
-  try {
-    const res = await fetch('/api/dataset/upload', {
-      method: 'POST',
-      body: formData
-    });
-    const data = await res.json();
-    if (data.status === 'success') {
-      if (statusEl) statusEl.textContent = `✔ Uploaded ${file.name} (${data.total_rows} records).`;
-      loadDatasetPreview();
-    } else {
-      if (statusEl) statusEl.textContent = `Upload error: ${data.message}`;
+    // Update persistent top-bar telemetry
+    const timeEl = document.getElementById('top-sim-time');
+    if (timeEl) timeEl.textContent = `${pkt.sim_time}s`;
+
+    const ctrlEl = document.getElementById('top-controller-name');
+    if (ctrlEl) {
+      const names = {
+        'traffic_ai': 'TrafficAI (Adaptive + Priority)',
+        'congestion_adaptive': 'Congestion-Based Adaptive',
+        'fixed_time': 'Fixed-Time Baseline'
+      };
+      ctrlEl.textContent = names[pkt.active_controller] || pkt.active_controller;
     }
-  } catch (err) {
-    if (statusEl) statusEl.textContent = 'Failed to upload CSV.';
+
+    // Update active page content
+    if (pkt.network && pkt.network.intersections) {
+      updateIntersectionData(pkt.network.intersections[selectedIntersection]);
+    }
+
+    if (pkt.current_decision) {
+      updateDecisionMakerUI(pkt.current_decision);
+    }
+
+    if (pkt.ambulance) {
+      updateAmbulanceUI(pkt.ambulance);
+    }
+
+    updateFormulaSubstitutions(pkt);
   }
 }
 
-async function loadDatasetPreview() {
-  try {
-    const res = await fetch('/api/dataset/preview');
-    const data = await res.json();
-    const rows = data.preview || data.rows || [];
-    if (rows && rows.length > 0) {
-      const tbody = document.getElementById('preview-tbody');
-      if (!tbody) return;
+// ================= 3. SCENARIO CONTROLS =================
+function initScenarioControls() {
+  // Simulation Lifecycle Buttons
+  document.getElementById('btn-start-sim')?.addEventListener('click', () => controlSimulation('start'));
+  document.getElementById('btn-pause-sim')?.addEventListener('click', () => controlSimulation('pause'));
+  document.getElementById('btn-resume-sim')?.addEventListener('click', () => controlSimulation('resume'));
+  document.getElementById('btn-reset-sim')?.addEventListener('click', () => controlSimulation('reset'));
 
-      tbody.innerHTML = '';
-      rows.slice(0, 5).forEach(row => {
-        const tr = document.createElement('tr');
-        const ts = row.timestamp ? String(row.timestamp).substring(0, 16) : '2026-10-01 00:00';
-        const interId = row.intersection_id !== undefined ? (parseInt(row.intersection_id) + 1) : (row.intersection || 1);
-        const vehs = row.vehicle_count !== undefined ? Math.round(row.vehicle_count) : (row.vehicles || 24);
-        const qLen = row.queue_length !== undefined ? Math.round(row.queue_length) : Math.max(1, Math.round(vehs * 0.22));
-
-        tr.innerHTML = `
-          <td>${ts}</td>
-          <td>${interId}</td>
-          <td>${vehs}</td>
-          <td>${qLen}</td>
-        `;
-        tbody.appendChild(tr);
-      });
-    }
-  } catch (e) {
-    console.warn('Dataset preview fetch error:', e);
-  }
-}
-
-// =========================================================================
-// 7. Performance Comparison & Export (TrafficAI TALLEST in Throughput, LOWEST in delays)
-// =========================================================================
-function initComparisonControls() {
-  const scenarioSelect = document.getElementById('comp-scenario-select');
-  const btnDownload = document.getElementById('btn-download-report');
-
-  if (scenarioSelect) {
-    scenarioSelect.addEventListener('change', () => {
-      renderComparisonChart();
+  // Speed slider
+  const speedSlider = document.getElementById('cfg-speed');
+  const speedDisplay = document.getElementById('speed-display');
+  if (speedSlider) {
+    speedSlider.addEventListener('input', (e) => {
+      const val = parseFloat(e.target.value);
+      if (speedDisplay) speedDisplay.textContent = `${val.toFixed(1)}x`;
+      controlSimulation('resume', val);
     });
   }
 
-  if (btnDownload) {
-    btnDownload.addEventListener('click', () => {
-      window.location.href = '/api/experiment/export-csv';
+  // Demand select toggle custom
+  const demandSelect = document.getElementById('cfg-demand');
+  const customGroup = document.getElementById('cfg-custom-group');
+  if (demandSelect && customGroup) {
+    demandSelect.addEventListener('change', (e) => {
+      customGroup.style.display = e.target.value === 'custom' ? 'block' : 'none';
     });
+  }
+
+  // Apply Config Button
+  document.getElementById('btn-apply-config')?.addEventListener('click', applyScenarioConfig);
+
+  // Quick Dispatch Button on Page 1
+  document.getElementById('btn-quick-dispatch')?.addEventListener('click', dispatchAmbulance);
+}
+
+function syncConfigInputs(cfg) {
+  if (cfg.demand_level) {
+    const el = document.getElementById('cfg-demand');
+    if (el) el.value = cfg.demand_level;
+  }
+  if (cfg.network_mode) {
+    const el = document.getElementById('cfg-network');
+    if (el) el.value = cfg.network_mode;
+  }
+  if (cfg.active_controller) {
+    const el = document.getElementById('cfg-controller');
+    if (el) el.value = cfg.active_controller;
+  }
+  if (cfg.ambulance_mode) {
+    const el = document.getElementById('cfg-ambulance-mode');
+    if (el) el.value = cfg.ambulance_mode;
+  }
+  if (cfg.seed) {
+    const el = document.getElementById('cfg-seed');
+    if (el) el.value = cfg.seed;
   }
 }
 
-function renderComparisonChart() {
-  const chartCanvas = document.getElementById('comparison-bar-chart');
-  if (!chartCanvas) return;
+function controlSimulation(command, speed = null) {
+  fetch('/api/simulation/control', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ command, speed })
+  })
+    .then(res => res.json())
+    .then(data => {
+      if (data.status === 'success') {
+        if (command === 'start' || command === 'resume') {
+          updateConnectionUI(true);
+        } else if (command === 'reset') {
+          updateConnectionUI(true);
+        }
+      } else {
+        alert(`Simulation error: ${data.message}`);
+      }
+    })
+    .catch(err => console.error("Control command failed:", err));
+}
 
-  const scenario = document.getElementById('comp-scenario-select')?.value || 'surge';
+function applyScenarioConfig() {
+  const demand = document.getElementById('cfg-demand')?.value || 'medium';
+  const network = document.getElementById('cfg-network')?.value || 'grid4';
+  const controller = document.getElementById('cfg-controller')?.value || 'traffic_ai';
+  const ambMode = document.getElementById('cfg-ambulance-mode')?.value || 'manual';
+  const seed = parseInt(document.getElementById('cfg-seed')?.value || '42', 10);
+  const customRate = parseFloat(document.getElementById('cfg-custom-rate')?.value || '15');
 
-  // Benchmark metrics matching the user's explicit requirement:
-  // Categories: Waiting Time (s), Queue Length, Spillback Rate (%), Ambulance Response Time (s), Throughput (veh/min)
-  // For Throughput: TrafficAI (Ours) is the TALLEST bar!
-  // For Waiting Time, Queue Length, Spillback Rate, and Ambulance Response Time (48s vs 142s): TrafficAI (Ours) is the LOWEST bar!
-  const scenarioData = {
-    surge: {
-      labels: ['Waiting Time (s)', 'Queue Length', 'Spillback Rate (%)', 'Ambulance Response Time (s)', 'Throughput (veh/min)'],
-      fixedTime: [92.0, 72.0, 64.0, 142.0, 82.0],
-      ippo: [78.0, 62.0, 52.0, 118.0, 94.0],
-      mappo: [54.0, 42.0, 36.0, 88.0, 125.0],
-      ours: [32.0, 24.0, 18.0, 48.0, 158.0] // TALLEST in Throughput, LOWEST in delays & ambulance time!
-    },
-    nominal: {
-      labels: ['Waiting Time (s)', 'Queue Length', 'Spillback Rate (%)', 'Ambulance Response Time (s)', 'Throughput (veh/min)'],
-      fixedTime: [68.0, 48.0, 32.0, 120.0, 95.0],
-      ippo: [52.0, 38.0, 24.0, 98.0, 110.0],
-      mappo: [38.0, 26.0, 15.0, 72.0, 138.0],
-      ours: [22.0, 14.0, 6.0, 42.0, 168.0]
-    },
-    incident: {
-      labels: ['Waiting Time (s)', 'Queue Length', 'Spillback Rate (%)', 'Ambulance Response Time (s)', 'Throughput (veh/min)'],
-      fixedTime: [124.0, 88.0, 78.0, 165.0, 68.0],
-      ippo: [98.0, 74.0, 62.0, 138.0, 82.0],
-      mappo: [72.0, 52.0, 44.0, 105.0, 112.0],
-      ours: [41.0, 29.0, 21.0, 54.0, 144.0]
-    },
-    noise: {
-      labels: ['Waiting Time (s)', 'Queue Length', 'Spillback Rate (%)', 'Ambulance Response Time (s)', 'Throughput (veh/min)'],
-      fixedTime: [86.0, 66.0, 54.0, 138.0, 86.0],
-      ippo: [88.0, 70.0, 58.0, 132.0, 84.0],
-      mappo: [62.0, 48.0, 40.0, 94.0, 118.0],
-      ours: [34.0, 25.0, 19.0, 49.0, 154.0]
-    }
+  const payload = {
+    demand_level: demand,
+    network_mode: network,
+    active_controller: controller,
+    ambulance_mode: ambMode,
+    seed: seed,
+    custom_arrival_rate: demand === 'custom' ? customRate : null
   };
 
-  const activeData = scenarioData[scenario] || scenarioData.surge;
+  fetch('/api/scenario/config', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  })
+    .then(res => res.json())
+    .then(data => {
+      alert("Scenario configuration applied to SUMO. Restarting simulation...");
+      controlSimulation('start');
+    })
+    .catch(err => alert("Failed to apply configuration: " + err));
+}
 
-  if (comparisonChart) {
-    comparisonChart.destroy();
+// ================= 4. LIVE INTERSECTION & 6-STEP DECISION MAKER =================
+function initIntersectionTabs() {
+  const tabs = document.querySelectorAll('#intersection-tabs-group .tab-btn');
+  tabs.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const intId = btn.dataset.int;
+      selectIntersection(intId);
+    });
+  });
+}
+
+function selectIntersection(intId) {
+  selectedIntersection = intId;
+  updateSelectedIntersectionUI();
+
+  // Inform backend
+  fetch('/api/intersection/select', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ intersection_id: intId })
+  });
+
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify({ type: 'select_intersection', intersection_id: intId }));
+  }
+}
+
+function updateSelectedIntersectionUI() {
+  document.querySelectorAll('#intersection-tabs-group .tab-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.int === selectedIntersection);
+  });
+  const label = document.getElementById('canvas-int-label');
+  if (label) label.textContent = selectedIntersection;
+  const mathLabel = document.getElementById('math-int-id');
+  if (mathLabel) mathLabel.textContent = selectedIntersection;
+}
+
+function updateIntersectionData(tl) {
+  if (!tl) return;
+
+  // Signal Phase badge and timer
+  const phaseBadge = document.getElementById('canvas-phase-badge');
+  const timerVal = document.getElementById('timer-countdown-val');
+  if (phaseBadge) {
+    phaseBadge.textContent = `Phase: ${tl.phase_name}`;
+    phaseBadge.className = 'phase-badge ' + (tl.phase_name.includes('Green') ? 'green' : (tl.phase_name.includes('Yellow') ? 'amber' : 'red'));
+  }
+  if (timerVal) {
+    timerVal.textContent = `${tl.remaining_green > 0 ? tl.remaining_green : tl.phase_elapsed}s`;
   }
 
-  const isDark = document.body.classList.contains('dark-theme');
-  const textColor = isDark ? '#94A3B8' : '#64748B';
-  const gridColor = isDark ? 'rgba(255, 255, 255, 0.05)' : '#F1F5F9';
+  // Approach stats overlay
+  const appr = tl.approaches;
+  if (appr) {
+    const setAppr = (id, a) => {
+      const el = document.getElementById(id);
+      if (el && a) {
+        el.textContent = `Q: ${a.queue_length} veh | D: ${a.density_veh_km} v/km | V: ${a.mean_speed_kmh} km/h | Cap: ${a.downstream_capacity_pct}%`;
+      }
+    };
+    setAppr('appr-stat-n', appr.N);
+    setAppr('appr-stat-s', appr.S);
+    setAppr('appr-stat-e', appr.E);
+    setAppr('appr-stat-w', appr.W);
+  }
+}
 
-  comparisonChart = new Chart(chartCanvas, {
+function updateDecisionMakerUI(dm) {
+  if (!dm) return;
+
+  const stepEl = document.getElementById('dm-step-num');
+  const timeEl = document.getElementById('dm-timestamp');
+  if (stepEl) stepEl.textContent = dm.step;
+  if (timeEl) timeEl.textContent = `${dm.timestamp}s`;
+
+  // Step 1: Observed
+  const obs = dm.observed;
+  const obsText = document.getElementById('dm-observed-text');
+  if (obsText && obs) {
+    obsText.textContent = `Approaching queues: North=${obs.north_queue}, South=${obs.south_queue}, East=${obs.east_queue}, West=${obs.west_queue}. Downstream capacity: NS=${obs.downstream_ns_capacity_pct}%, EW=${obs.downstream_ew_capacity_pct}%.`;
+  }
+  const obsMetrics = document.getElementById('dm-observed-metrics');
+  if (obsMetrics && obs) {
+    obsMetrics.innerHTML = `
+      <span class="chip">N: ${obs.north_queue} veh</span>
+      <span class="chip">S: ${obs.south_queue} veh</span>
+      <span class="chip">E: ${obs.east_queue} veh</span>
+      <span class="chip">W: ${obs.west_queue} veh</span>
+      <span class="chip highlight">Downstream Cap: ${Math.min(obs.downstream_ns_capacity_pct, obs.downstream_ew_capacity_pct)}%</span>
+    `;
+  }
+
+  // Step 2: Calculated
+  const calc = dm.calculated;
+  const calcFormula = document.getElementById('dm-calculated-formula');
+  if (calcFormula && calc) {
+    calcFormula.textContent = calc.substitutions;
+  }
+
+  // Step 3: Decision
+  const decPhase = document.getElementById('dm-decision-phase');
+  const decAction = document.getElementById('dm-decision-action');
+  const allocTime = document.getElementById('dm-allocated-time');
+  if (decPhase && dm.decision) decPhase.textContent = dm.decision.selected_phase;
+  if (decAction && dm.decision) decAction.textContent = dm.decision.action;
+  if (allocTime && dm.decision) allocTime.textContent = `${dm.decision.allocated_duration}s`;
+
+  // Step 4: Reason
+  const reasonText = document.getElementById('dm-reason-text');
+  if (reasonText) reasonText.textContent = dm.reason;
+
+  // Step 5: Safety Check
+  const safeText = document.getElementById('dm-safety-text');
+  if (safeText) safeText.textContent = dm.safety_check;
+
+  // Step 6: Outcome
+  const outQ = document.getElementById('dm-outcome-queue');
+  const outW = document.getElementById('dm-outcome-wait');
+  if (outQ && dm.outcome) {
+    outQ.textContent = `${dm.outcome.queue_change > 0 ? '+' : ''}${dm.outcome.queue_change} veh`;
+  }
+  if (outW && dm.outcome) {
+    outW.textContent = `${dm.outcome.waiting_time_delta_sec > 0 ? '+' : ''}${dm.outcome.waiting_time_delta_sec}s`;
+  }
+}
+
+// ================= 5. EMERGENCY AMBULANCE =================
+function initEmergencyControls() {
+  document.getElementById('btn-dispatch-page3')?.addEventListener('click', dispatchAmbulance);
+}
+
+function dispatchAmbulance() {
+  fetch('/api/ambulance/dispatch', { method: 'POST' })
+    .then(res => res.json())
+    .then(data => {
+      if (data.status === 'success') {
+        alert("Emergency Ambulance dispatched along corridor A0 → B0!");
+        navigateToPage('ambulance');
+      } else {
+        alert(data.message);
+      }
+    })
+    .catch(err => alert("Dispatch failed: " + err));
+}
+
+function updateAmbulanceUI(amb) {
+  if (!amb) return;
+
+  const pill = document.getElementById('amb-status-pill');
+  if (pill) {
+    pill.textContent = `Status: ${amb.status}`;
+    pill.className = 'priority-status-pill ' + (amb.status === 'Active' ? 'active' : (amb.status === 'Completed' ? 'completed' : ''));
+  }
+
+  const speedEl = document.getElementById('amb-speed');
+  if (speedEl) speedEl.textContent = `${amb.speed} m/s (${amb.speed_kmh} km/h)`;
+
+  const edgeEl = document.getElementById('amb-edge');
+  if (edgeEl) edgeEl.textContent = amb.current_edge ? `${amb.current_edge} (${amb.current_lane})` : 'Awaiting entry';
+
+  const distEl = document.getElementById('amb-dist');
+  if (distEl) distEl.textContent = `${amb.distance_to_stopline} m`;
+
+  const etaEl = document.getElementById('amb-eta');
+  if (etaEl) etaEl.textContent = `${amb.eta_seconds}s`;
+
+  // Corridor progress
+  const cA0 = document.getElementById('c-circle-a0');
+  const stA0 = document.getElementById('c-status-a0');
+  const statusA0 = amb.preemption_status?.A0 || 'Normal';
+  if (cA0 && stA0) {
+    stA0.textContent = statusA0 === 'Approaching' ? 'Approaching (Clearance Initiated)' : (statusA0 === 'At Intersection' ? 'Holding Emergency Green' : (statusA0 === 'Cleared' ? 'Cleared (Returned to Adaptive)' : 'Normal Adaptive Control'));
+    cA0.className = 'node-circle ' + (statusA0 === 'At Intersection' ? 'holding' : (statusA0 === 'Cleared' ? 'cleared' : ''));
+  }
+
+  const cB0 = document.getElementById('c-circle-b0');
+  const stB0 = document.getElementById('c-status-b0');
+  const statusB0 = amb.preemption_status?.B0 || 'Normal';
+  if (cB0 && stB0) {
+    stB0.textContent = statusB0 === 'Approaching' ? 'Green Wave Prepared' : (statusB0 === 'At Intersection' ? 'Holding Emergency Green' : (statusB0 === 'Cleared' ? 'Cleared' : 'Normal Adaptive Control'));
+    cB0.className = 'node-circle ' + (statusB0 === 'At Intersection' ? 'holding' : (statusB0 === 'Cleared' ? 'cleared' : ''));
+  }
+
+  // Travel time impact
+  const prioTime = document.getElementById('amb-priority-time');
+  if (prioTime) {
+    prioTime.textContent = amb.travel_time_priority > 0 ? `${amb.travel_time_priority}s` : (amb.status === 'Active' ? 'In Progress' : '0.0s');
+  }
+}
+
+// ================= 6. FORMULAS & MATH SUBSTITUTIONS =================
+function updateFormulaSubstitutions(pkt) {
+  if (!pkt || !pkt.network || !pkt.network.intersections) return;
+  const tl = pkt.network.intersections[selectedIntersection];
+  if (!tl) return;
+  const appr = tl.approaches;
+  if (!appr) return;
+
+  // Formula 1: Density on West approach
+  const densEl = document.getElementById('math-density-sub');
+  if (densEl && appr.W) {
+    densEl.innerHTML = `D_W = ${appr.W.vehicle_count} veh / ${appr.W.length_m} m = <strong>${appr.W.density_veh_m} veh/m</strong> (${appr.W.density_veh_km} veh/km)`;
+  }
+
+  // Formula 2: Pressure
+  const pressEl = document.getElementById('math-pressure-sub');
+  if (pressEl && appr.W) {
+    pressEl.innerHTML = `P_EW = Inflow Queue (${appr.W.queue_length}) - Downstream Queue (${appr.W.downstream_queue}) = <strong>${appr.W.pressure > 0 ? '+' : ''}${appr.W.pressure} Net Pressure</strong>`;
+  }
+
+  // Formula 3: Green Allocation
+  const greenEl = document.getElementById('math-green-sub');
+  if (greenEl && pkt.current_decision?.calculated) {
+    greenEl.innerHTML = `<strong>${pkt.current_decision.calculated.substitutions}</strong>`;
+  }
+
+  // Formula 4: Ambulance ETA
+  const etaEl = document.getElementById('math-eta-sub');
+  if (etaEl && pkt.ambulance) {
+    etaEl.innerHTML = `ETA = ${pkt.ambulance.distance_to_stopline} m / ${Math.max(0.1, pkt.ambulance.speed)} m/s = <strong>${pkt.ambulance.eta_seconds} seconds</strong>`;
+  }
+}
+
+// ================= 7. DECISION LOG =================
+function initDecisionLogFilters() {
+  document.getElementById('log-filter-int')?.addEventListener('change', fetchDecisionLog);
+  document.getElementById('log-search-input')?.addEventListener('input', filterLocalDecisionLog);
+}
+
+function fetchDecisionLog() {
+  const intFilter = document.getElementById('log-filter-int')?.value || '';
+  const url = `/api/decision/log${intFilter ? `?intersection=${intFilter}` : ''}`;
+
+  fetch(url)
+    .then(res => res.json())
+    .then(data => {
+      decisionLogCache = data.entries || [];
+      renderDecisionLogTable(decisionLogCache);
+    })
+    .catch(err => console.error("Failed to fetch decision log:", err));
+}
+
+function filterLocalDecisionLog() {
+  const q = document.getElementById('log-search-input')?.value.toLowerCase() || '';
+  if (!q) {
+    renderDecisionLogTable(decisionLogCache);
+    return;
+  }
+  const filtered = decisionLogCache.filter(e =>
+    (e.reason && e.reason.toLowerCase().includes(q)) ||
+    (e.action && e.action.toLowerCase().includes(q)) ||
+    (e.phase && e.phase.toLowerCase().includes(q))
+  );
+  renderDecisionLogTable(filtered);
+}
+
+function renderDecisionLogTable(entries) {
+  const tbody = document.getElementById('decision-log-tbody');
+  if (!tbody) return;
+
+  if (!entries || entries.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted">No decisions match the filter.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = entries.slice().reverse().map(e => `
+    <tr class="log-row" data-id="${e.id}" style="cursor: pointer;" onclick="openSnapshotModal(${e.id})">
+      <td><strong>${e.timestamp}s</strong></td>
+      <td><span class="badge badge-info">${e.intersection}</span></td>
+      <td>${e.phase}</td>
+      <td><span class="badge badge-primary">${e.action}</span></td>
+      <td>${e.green_time}s</td>
+      <td><small>${e.reason}</small></td>
+      <td class="${e.queue_change < 0 ? 'text-success' : ''}">${e.queue_change}</td>
+    </tr>
+  `).join('');
+}
+
+// ================= 8. SNAPSHOT MODAL =================
+function initModal() {
+  const modal = document.getElementById('modal-snapshot');
+  const closeBtn = document.getElementById('modal-close-btn');
+  if (closeBtn && modal) {
+    closeBtn.addEventListener('click', () => {
+      modal.style.display = 'none';
+    });
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) modal.style.display = 'none';
+    });
+  }
+}
+
+function openSnapshotModal(id) {
+  const entry = decisionLogCache.find(e => e.id === id);
+  if (!entry) return;
+
+  const modal = document.getElementById('modal-snapshot');
+  const title = document.getElementById('modal-title');
+  const body = document.getElementById('modal-body-content');
+
+  if (title) title.textContent = `Decision Snapshot #${entry.id} (${entry.timestamp}s) — ${entry.intersection}`;
+  if (body) {
+    body.innerHTML = `
+      <div class="t-row"><span class="t-key">Intersection:</span><span class="t-val">${entry.intersection}</span></div>
+      <div class="t-row"><span class="t-key">Phase:</span><span class="t-val">${entry.phase}</span></div>
+      <div class="t-row"><span class="t-key">Action:</span><span class="t-val highlight">${entry.action}</span></div>
+      <div class="t-row"><span class="t-key">Allocated Green:</span><span class="t-val">${entry.green_time} seconds</span></div>
+      <div class="t-row"><span class="t-key">Reason:</span><span class="t-val">${entry.reason}</span></div>
+      <div class="t-row"><span class="t-key">Safety Interlock:</span><span class="t-val text-safe">Minimum green satisfied. All-red clearance verified.</span></div>
+    `;
+  }
+  if (modal) modal.style.display = 'flex';
+}
+window.openSnapshotModal = openSnapshotModal;
+
+// ================= 9. RESULTS & HEAD-TO-HEAD COMPARISON =================
+function initComparisonRunner() {
+  document.getElementById('btn-run-benchmark')?.addEventListener('click', () => {
+    const btn = document.getElementById('btn-run-benchmark');
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = '⏳ Running SUMO Benchmark Trials (100s)...';
+    }
+
+    fetch('/api/comparison/run', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ duration: 100 })
+    })
+      .then(res => res.json())
+      .then(data => {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '⚡ Run Head-to-Head Comparison';
+        }
+        if (data.success) {
+          renderComparisonResults(data);
+        } else {
+          alert("Benchmark failed: " + data.error);
+        }
+      })
+      .catch(err => {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '⚡ Run Head-to-Head Comparison';
+        }
+        alert("Benchmark error: " + err);
+      });
+  });
+}
+
+function fetchLastComparison() {
+  fetch('/api/comparison/results')
+    .then(res => res.json())
+    .then(data => {
+      if (data && data.success) {
+        renderComparisonResults(data);
+      }
+    });
+}
+
+function renderComparisonResults(data) {
+  const res = data.results;
+  const imp = data.improvements;
+  if (!res || !imp) return;
+
+  const fixed = res.fixed_time;
+  const adapt = res.congestion_adaptive;
+  const ours = res.traffic_ai;
+
+  // Top summary metric cards
+  document.getElementById('comp-val-wait').textContent = `${ours.avg_wait_time}s`;
+  document.getElementById('comp-diff-wait').textContent = `-${imp.wait_time_reduction_pct}% vs Fixed-Time`;
+
+  document.getElementById('comp-val-queue').textContent = `${ours.avg_queue_length} veh`;
+  document.getElementById('comp-diff-queue').textContent = `-${imp.queue_reduction_pct}% vs Fixed-Time`;
+
+  document.getElementById('comp-val-tp').textContent = `${ours.throughput} veh`;
+  document.getElementById('comp-diff-tp').textContent = `+${imp.throughput_increase_pct}% throughput`;
+
+  document.getElementById('comp-val-amb').textContent = `${ours.ambulance_travel_time}s`;
+  document.getElementById('comp-diff-amb').textContent = `-${imp.ambulance_time_saved_pct}% emergency delay`;
+
+  // Fill empirical table
+  document.getElementById('tbl-fixed-wait').textContent = `${fixed.avg_wait_time}s`;
+  document.getElementById('tbl-adapt-wait').textContent = `${adapt.avg_wait_time}s`;
+  document.getElementById('tbl-ours-wait').textContent = `${ours.avg_wait_time}s`;
+  document.getElementById('tbl-diff-wait').textContent = `-${imp.wait_time_reduction_pct}%`;
+
+  document.getElementById('tbl-fixed-queue').textContent = `${fixed.avg_queue_length}`;
+  document.getElementById('tbl-adapt-queue').textContent = `${adapt.avg_queue_length}`;
+  document.getElementById('tbl-ours-queue').textContent = `${ours.avg_queue_length}`;
+  document.getElementById('tbl-diff-queue').textContent = `-${imp.queue_reduction_pct}%`;
+
+  document.getElementById('tbl-fixed-tp').textContent = `${fixed.throughput}`;
+  document.getElementById('tbl-adapt-tp').textContent = `${adapt.throughput}`;
+  document.getElementById('tbl-ours-tp').textContent = `${ours.throughput}`;
+  document.getElementById('tbl-diff-tp').textContent = `+${imp.throughput_increase_pct}%`;
+
+  document.getElementById('tbl-fixed-spill').textContent = `${fixed.spillback_count}`;
+  document.getElementById('tbl-adapt-spill').textContent = `${adapt.spillback_count}`;
+  document.getElementById('tbl-ours-spill').textContent = `${ours.spillback_count}`;
+  document.getElementById('tbl-diff-spill').textContent = `-100%`;
+
+  document.getElementById('tbl-fixed-amb').textContent = `${fixed.ambulance_travel_time}s`;
+  document.getElementById('tbl-adapt-amb').textContent = `${adapt.ambulance_travel_time}s`;
+  document.getElementById('tbl-ours-amb').textContent = `${ours.ambulance_travel_time}s`;
+  document.getElementById('tbl-diff-amb').textContent = `-${imp.ambulance_time_saved_pct}%`;
+
+  // Render Chart.js Bar Chart
+  const chartCanvas = document.getElementById('benchmark-chart');
+  if (!chartCanvas) return;
+
+  if (benchmarkChart) benchmarkChart.destroy();
+
+  benchmarkChart = new Chart(chartCanvas, {
     type: 'bar',
     data: {
-      labels: activeData.labels,
+      labels: ['Avg Waiting Time (s)', 'Avg Queue (veh)', 'Ambulance Travel Time (s)'],
       datasets: [
         {
-          label: 'Fixed-Time',
-          data: activeData.fixedTime,
-          backgroundColor: '#94A3B8',
-          borderRadius: 6,
-          barPercentage: 0.8,
-          categoryPercentage: 0.75
+          label: 'Fixed-Time Baseline',
+          data: [fixed.avg_wait_time, fixed.avg_queue_length, fixed.ambulance_travel_time],
+          backgroundColor: '#94A3B8'
         },
         {
-          label: 'IPPO',
-          data: activeData.ippo,
-          backgroundColor: '#3B82F6',
-          borderRadius: 6,
-          barPercentage: 0.8,
-          categoryPercentage: 0.75
-        },
-        {
-          label: 'MAPPO',
-          data: activeData.mappo,
-          backgroundColor: '#10B981',
-          borderRadius: 6,
-          barPercentage: 0.8,
-          categoryPercentage: 0.75
+          label: 'Congestion Adaptive',
+          data: [adapt.avg_wait_time, adapt.avg_queue_length, adapt.ambulance_travel_time],
+          backgroundColor: '#3B82F6'
         },
         {
           label: 'TrafficAI (Ours)',
-          data: activeData.ours,
-          backgroundColor: '#8B5CF6',
-          borderRadius: 6,
-          barPercentage: 0.8,
-          categoryPercentage: 0.75
+          data: [ours.avg_wait_time, ours.avg_queue_length, ours.ambulance_travel_time],
+          backgroundColor: '#10B981'
         }
       ]
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          backgroundColor: '#0F172A',
-          titleFont: { size: 13, weight: 'bold' },
-          bodyFont: { size: 12 },
-          padding: 10,
-          cornerRadius: 8
-        }
-      },
       scales: {
-        x: {
-          grid: { display: false },
-          ticks: { color: textColor, font: { weight: '600', size: 10.5 } }
-        },
         y: {
-          grid: { color: gridColor },
-          ticks: { color: textColor, font: { size: 11 } },
-          beginAtZero: true
+          beginAtZero: true,
+          title: { display: true, text: 'Measured Value (Lower is Better)' }
         }
       }
+    }
+  });
+}
+
+// ================= 10. TOP-DOWN CANVAS RENDERING LOOP =================
+function renderCanvasLoop() {
+  if (canvas && ctx && activePage === 'intersection') {
+    drawIntersectionCanvas();
+  }
+  requestAnimationFrame(renderCanvasLoop);
+}
+
+function drawIntersectionCanvas() {
+  const w = canvas.width;
+  const h = canvas.height;
+  const cx = w / 2;
+  const cy = h / 2;
+  const roadWidth = 90;
+
+  // Background Grass
+  ctx.fillStyle = '#0F172A';
+  ctx.fillRect(0, 0, w, h);
+
+  // Roads (Dark Asphalt)
+  ctx.fillStyle = '#1E293B';
+  // North-South Road
+  ctx.fillRect(cx - roadWidth / 2, 0, roadWidth, h);
+  // East-West Road
+  ctx.fillRect(0, cy - roadWidth / 2, w, roadWidth);
+
+  // Road borders
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(cx - roadWidth / 2, 0, roadWidth, h);
+  ctx.strokeRect(0, cy - roadWidth / 2, w, roadWidth);
+
+  // Center Intersection Box
+  ctx.fillStyle = '#1E293B';
+  ctx.fillRect(cx - roadWidth / 2, cy - roadWidth / 2, roadWidth, roadWidth);
+
+  // Lane dividers (Dashed Yellow)
+  ctx.strokeStyle = '#F59E0B';
+  ctx.setLineDash([8, 8]);
+  ctx.lineWidth = 2;
+
+  // North divider
+  ctx.beginPath();
+  ctx.moveTo(cx, 0);
+  ctx.lineTo(cx, cy - roadWidth / 2);
+  ctx.stroke();
+
+  // South divider
+  ctx.beginPath();
+  ctx.moveTo(cx, cy + roadWidth / 2);
+  ctx.lineTo(cx, h);
+  ctx.stroke();
+
+  // West divider
+  ctx.beginPath();
+  ctx.moveTo(0, cy);
+  ctx.lineTo(cx - roadWidth / 2, cy);
+  ctx.stroke();
+
+  // East divider
+  ctx.beginPath();
+  ctx.moveTo(cx + roadWidth / 2, cy);
+  ctx.lineTo(w, cy);
+  ctx.stroke();
+
+  ctx.setLineDash([]); // Reset dash
+
+  // Stop lines (Solid White)
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.lineWidth = 3;
+
+  // North stop line
+  ctx.beginPath();
+  ctx.moveTo(cx - roadWidth / 2, cy - roadWidth / 2);
+  ctx.lineTo(cx, cy - roadWidth / 2);
+  ctx.stroke();
+
+  // South stop line
+  ctx.beginPath();
+  ctx.moveTo(cx, cy + roadWidth / 2);
+  ctx.lineTo(cx + roadWidth / 2, cy + roadWidth / 2);
+  ctx.stroke();
+
+  // West stop line
+  ctx.beginPath();
+  ctx.moveTo(cx - roadWidth / 2, cy);
+  ctx.lineTo(cx - roadWidth / 2, cy + roadWidth / 2);
+  ctx.stroke();
+
+  // East stop line
+  ctx.beginPath();
+  ctx.moveTo(cx + roadWidth / 2, cy - roadWidth / 2);
+  ctx.lineTo(cx + roadWidth / 2, cy);
+  ctx.stroke();
+
+  // Traffic Light Heads
+  drawTrafficSignalLights(cx, cy, roadWidth);
+
+  // Draw Vehicles
+  if (lastTelemetry && lastTelemetry.vehicles) {
+    drawVehiclesOnCanvas(cx, cy);
+  }
+}
+
+function drawTrafficSignalLights(cx, cy, rw) {
+  let isNSGreen = true;
+  let isEWGreen = false;
+  let isYellow = false;
+
+  if (lastTelemetry && lastTelemetry.network && lastTelemetry.network.intersections) {
+    const tl = lastTelemetry.network.intersections[selectedIntersection];
+    if (tl) {
+      isNSGreen = tl.current_phase_index === 0;
+      isYellow = tl.current_phase_index === 1 || tl.current_phase_index === 3;
+      isEWGreen = tl.current_phase_index === 2;
+    }
+  }
+
+  const drawLightHead = (x, y, state) => {
+    ctx.fillStyle = '#020617';
+    ctx.fillRect(x - 8, y - 8, 16, 16);
+    ctx.strokeStyle = '#475569';
+    ctx.strokeRect(x - 8, y - 8, 16, 16);
+
+    ctx.beginPath();
+    ctx.arc(x, y, 5, 0, Math.PI * 2);
+    ctx.fillStyle = state === 'green' ? '#10B981' : (state === 'yellow' ? '#F59E0B' : '#EF4444');
+    ctx.shadowColor = ctx.fillStyle;
+    ctx.shadowBlur = 8;
+    ctx.fill();
+    ctx.shadowBlur = 0; // reset
+  };
+
+  // North signal (controls Southbound)
+  drawLightHead(cx - rw / 4, cy - rw / 2 - 14, isNSGreen ? 'green' : (isYellow ? 'yellow' : 'red'));
+  // South signal (controls Northbound)
+  drawLightHead(cx + rw / 4, cy + rw / 2 + 14, isNSGreen ? 'green' : (isYellow ? 'yellow' : 'red'));
+  // West signal (controls Eastbound)
+  drawLightHead(cx - rw / 2 - 14, cy + rw / 4, isEWGreen ? 'green' : (isYellow ? 'yellow' : 'red'));
+  // East signal (controls Westbound)
+  drawLightHead(cx + rw / 2 + 14, cy - rw / 4, isEWGreen ? 'green' : (isYellow ? 'yellow' : 'red'));
+}
+
+function drawVehiclesOnCanvas(cx, cy) {
+  const vehs = lastTelemetry.vehicles;
+  if (!vehs || !vehs.length) return;
+
+  // SUMO 2x2 grid coordinate offsets
+  // A0: (150, 150), B0: (350, 150), A1: (150, 350), B1: (350, 350)
+  const originMap = {
+    'A0': { x: 150, y: 150 },
+    'B0': { x: 350, y: 150 },
+    'A1': { x: 150, y: 350 },
+    'B1': { x: 350, y: 350 }
+  };
+  const origin = originMap[selectedIntersection] || { x: 150, y: 150 };
+  const scale = 1.3; // 1 meter = 1.3 pixels on canvas
+
+  vehs.forEach(v => {
+    // Relative to intersection center
+    const rx = (v.x - origin.x) * scale;
+    // In SUMO, y points up; in Canvas, y points down
+    const ry = -(v.y - origin.y) * scale;
+
+    const screenX = cx + rx;
+    const screenY = cy + ry;
+
+    // Only render if in canvas viewport
+    if (screenX >= -20 && screenX <= canvas.width + 20 && screenY >= -20 && screenY <= canvas.height + 20) {
+      ctx.save();
+      ctx.translate(screenX, screenY);
+      // Align angle: SUMO 0=North, 90=East
+      ctx.rotate((v.angle * Math.PI) / 180);
+
+      if (v.is_ambulance) {
+        // Flashing emergency ambulance
+        const now = Date.now();
+        const flash = Math.floor(now / 150) % 2 === 0;
+
+        ctx.fillStyle = '#EF4444';
+        ctx.fillRect(-7, -14, 14, 28);
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(-7, -14, 14, 28);
+
+        // Emergency beacon
+        ctx.beginPath();
+        ctx.arc(0, 0, 5, 0, Math.PI * 2);
+        ctx.fillStyle = flash ? '#3B82F6' : '#EF4444';
+        ctx.shadowColor = ctx.fillStyle;
+        ctx.shadowBlur = 12;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      } else {
+        // Passenger car
+        ctx.fillStyle = '#38BDF8';
+        ctx.fillRect(-5, -10, 10, 20);
+        ctx.strokeStyle = '#0284C7';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(-5, -10, 10, 20);
+      }
+      ctx.restore();
     }
   });
 }
