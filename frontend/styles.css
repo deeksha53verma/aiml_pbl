@@ -589,34 +589,64 @@ body.control-room-theme {
   display: block;
   width: 100%;
   height: auto;
-  max-height: 420px;
+  max-height: 460px;
 }
 
 /* Floating Approach HUD Badges */
 .floating-hud {
   position: absolute;
-  background: rgba(11, 20, 38, 0.88);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(56, 189, 248, 0.25);
+  background: rgba(11, 20, 38, 0.92);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(56, 189, 248, 0.3);
   border-radius: var(--radius-sm);
-  padding: 6px 10px;
+  padding: 6px 12px;
   font-size: 11px;
   color: var(--text-main);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65);
   z-index: 10;
-  min-width: 86px;
+  min-width: 140px;
   pointer-events: none;
 }
 
 .floating-hud .hud-header {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   font-weight: 700;
   color: #FFFFFF;
-  margin-bottom: 2px;
+  margin-bottom: 3px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  padding-bottom: 2px;
+  padding-bottom: 3px;
+}
+
+.hud-timer-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  margin-left: auto;
+  letter-spacing: 0.3px;
+}
+
+.hud-timer-badge.green {
+  background: rgba(16, 185, 129, 0.22);
+  border: 1px solid #10B981;
+  color: #10B981;
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.5);
+}
+
+.hud-timer-badge.amber {
+  background: rgba(245, 158, 11, 0.22);
+  border: 1px solid #F59E0B;
+  color: #F59E0B;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.5);
+}
+
+.hud-timer-badge.red {
+  background: rgba(239, 68, 68, 0.22);
+  border: 1px solid #EF4444;
+  color: #EF4444;
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.5);
 }
 
 .floating-hud .status-dot {

@@ -487,7 +487,7 @@ class SUMOEngine:
                     "spillback_active": is_spillback
                 }
 
-            # Traffic Light State
+            # Traffic Light State and 3-Aspect Timers
             curr_phase = self.traci.trafficlight.getPhase(tl_id)
             state_info = self.tls_state[tl_id]
             phase_name_map = {
@@ -498,11 +498,51 @@ class SUMOEngine:
                 4: "All-Red Safety Clearance"
             }
 
+            # Precise signal state and remaining countdown per corridor
+            if curr_phase == 0:  # NS Green, EW Red
+                ns_state = "green"
+                ns_timer = max(1.0, round(state_info["green_duration"] - state_info["phase_time"], 1))
+                ew_state = "red"
+                ew_timer = round(ns_timer + state_info["yellow_duration"], 1)
+            elif curr_phase == 1:  # NS Yellow, EW Red
+                ns_state = "yellow"
+                ns_timer = max(1.0, round(state_info["yellow_duration"] - state_info["phase_time"], 1))
+                ew_state = "red"
+                ew_timer = ns_timer
+            elif curr_phase == 2:  # EW Green, NS Red
+                ew_state = "green"
+                ew_timer = max(1.0, round(state_info["green_duration"] - state_info["phase_time"], 1))
+                ns_state = "red"
+                ns_timer = round(ew_timer + state_info["yellow_duration"], 1)
+            elif curr_phase == 3:  # EW Yellow, NS Red
+                ew_state = "yellow"
+                ew_timer = max(1.0, round(state_info["yellow_duration"] - state_info["phase_time"], 1))
+                ns_state = "red"
+                ns_timer = ew_timer
+            else:
+                ns_state = "red"
+                ns_timer = 1.0
+                ew_state = "red"
+                ew_timer = 1.0
+
+            approaches["N"]["signal_state"] = ns_state
+            approaches["N"]["signal_timer"] = ns_timer
+            approaches["S"]["signal_state"] = ns_state
+            approaches["S"]["signal_timer"] = ns_timer
+            approaches["E"]["signal_state"] = ew_state
+            approaches["E"]["signal_timer"] = ew_timer
+            approaches["W"]["signal_state"] = ew_state
+            approaches["W"]["signal_timer"] = ew_timer
+
             intersections_data[tl_id] = {
                 "intersection_id": tl_id,
                 "current_phase_index": curr_phase,
                 "phase_name": phase_name_map.get(curr_phase, f"Phase {curr_phase}"),
                 "active_corridor": "NS" if curr_phase in [0, 1] else ("EW" if curr_phase in [2, 3] else "ALL_RED"),
+                "ns_signal_state": ns_state,
+                "ns_timer": ns_timer,
+                "ew_signal_state": ew_state,
+                "ew_timer": ew_timer,
                 "phase_elapsed": round(state_info["phase_time"], 1),
                 "green_duration": round(state_info["green_duration"], 1),
                 "remaining_green": max(0.0, round(state_info["green_duration"] - state_info["phase_time"], 1)) if curr_phase in [0, 2] else 0.0,
@@ -884,19 +924,31 @@ class SUMOEngine:
 
         # Vehicle positions for canvas top-down rendering
         vehicles_list = []
+        palette = ["#38BDF8", "#F8FAFC", "#94A3B8", "#F59E0B", "#EF4444", "#10B981", "#8B5CF6"]
         try:
             for v_id in self.traci.vehicle.getIDList():
                 pos = self.traci.vehicle.getPosition(v_id)
                 spd = self.traci.vehicle.getSpeed(v_id)
                 angle = self.traci.vehicle.getAngle(v_id)
                 v_type = self.traci.vehicle.getTypeID(v_id)
+                road_id = self.traci.vehicle.getRoadID(v_id)
+                lane_id = self.traci.vehicle.getLaneID(v_id)
+                pos_on_lane = self.traci.vehicle.getLanePosition(v_id)
+                is_amb = (v_type == "ambulance" or v_id == "amb_01")
+                # Deterministic vehicle color based on ID hash
+                v_color = "#EF4444" if is_amb else palette[abs(hash(v_id)) % len(palette)]
+
                 vehicles_list.append({
                     "id": v_id,
                     "x": round(pos[0], 1),
                     "y": round(pos[1], 1),
                     "speed": round(spd, 2),
                     "angle": round(angle, 1),
-                    "is_ambulance": (v_type == "ambulance" or v_id == "amb_01")
+                    "road_id": road_id,
+                    "lane_id": lane_id,
+                    "lane_pos": round(pos_on_lane, 1),
+                    "color": v_color,
+                    "is_ambulance": is_amb
                 })
         except Exception:
             pass

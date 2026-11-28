@@ -167,16 +167,16 @@
 
               <!-- Canvas Container with Floating Approach HUDs -->
               <div class="canvas-viewport" id="canvas-viewport">
-                <canvas id="traffic-canvas" width="620" height="420"></canvas>
+                <canvas id="traffic-canvas" width="720" height="460"></canvas>
 
                 <!-- Floating Approach HUD 1: North -->
                 <div class="floating-hud hud-north" id="hud-north">
                   <div class="hud-header">
                     <span class="status-dot green" id="hud-dot-n"></span>
-                    <span class="hud-title">North</span>
+                    <span class="hud-title">North Approach</span>
+                    <span class="hud-timer-badge green" id="hud-sig-n">🟢 24s</span>
                   </div>
-                  <div class="hud-metric">Vehicles: <strong id="hud-veh-n">14</strong></div>
-                  <div class="hud-metric">Queue: <strong id="hud-q-n">6</strong></div>
+                  <div class="hud-metric">Vehicles: <strong id="hud-veh-n">14</strong> | Queue: <strong id="hud-q-n">6</strong></div>
                   <div class="hud-metric">Density: <strong id="hud-d-n">35%</strong></div>
                 </div>
 
@@ -184,10 +184,10 @@
                 <div class="floating-hud hud-south" id="hud-south">
                   <div class="hud-header">
                     <span class="status-dot green" id="hud-dot-s"></span>
-                    <span class="hud-title">South</span>
+                    <span class="hud-title">South Approach</span>
+                    <span class="hud-timer-badge green" id="hud-sig-s">🟢 24s</span>
                   </div>
-                  <div class="hud-metric">Vehicles: <strong id="hud-veh-s">11</strong></div>
-                  <div class="hud-metric">Queue: <strong id="hud-q-s">4</strong></div>
+                  <div class="hud-metric">Vehicles: <strong id="hud-veh-s">11</strong> | Queue: <strong id="hud-q-s">4</strong></div>
                   <div class="hud-metric">Density: <strong id="hud-d-s">28%</strong></div>
                 </div>
 
@@ -195,10 +195,10 @@
                 <div class="floating-hud hud-east" id="hud-east">
                   <div class="hud-header">
                     <span class="status-dot red" id="hud-dot-e"></span>
-                    <span class="hud-title">East</span>
+                    <span class="hud-title">East Approach</span>
+                    <span class="hud-timer-badge red" id="hud-sig-e">🔴 28s</span>
                   </div>
-                  <div class="hud-metric">Vehicles: <strong id="hud-veh-e">27</strong></div>
-                  <div class="hud-metric">Queue: <strong id="hud-q-e">11</strong></div>
+                  <div class="hud-metric">Vehicles: <strong id="hud-veh-e">27</strong> | Queue: <strong id="hud-q-e">11</strong></div>
                   <div class="hud-metric">Density: <strong id="hud-d-e">68%</strong></div>
                 </div>
 
@@ -206,10 +206,10 @@
                 <div class="floating-hud hud-west" id="hud-west">
                   <div class="hud-header">
                     <span class="status-dot green" id="hud-dot-w"></span>
-                    <span class="hud-title">West</span>
+                    <span class="hud-title">West Approach</span>
+                    <span class="hud-timer-badge green" id="hud-sig-w">🟢 24s</span>
                   </div>
-                  <div class="hud-metric">Vehicles: <strong id="hud-veh-w">9</strong></div>
-                  <div class="hud-metric">Queue: <strong id="hud-q-w">3</strong></div>
+                  <div class="hud-metric">Vehicles: <strong id="hud-veh-w">9</strong> | Queue: <strong id="hud-q-w">3</strong></div>
                   <div class="hud-metric">Density: <strong id="hud-d-w">22%</strong></div>
                 </div>
               </div>

@@ -202,12 +202,12 @@ function handleStreamPacket(pkt) {
     lastTelemetry = pkt;
     updateSystemStatusUI(pkt.connected);
 
-    // Update Floating HUDs (North, South, East, West)
+    // Update Floating HUDs (North, South, East, West) with 3-Aspect Signal Timers
     if (pkt.network && pkt.network.intersections) {
       const activeInt = pkt.selected_intersection || 'A0';
       const tl = pkt.network.intersections[activeInt];
       if (tl && tl.approaches) {
-        updateFloatingHUDs(tl.approaches);
+        updateFloatingHUDs(tl.approaches, tl);
         updateTrafficCalculations(tl.approaches);
       }
     }
@@ -323,15 +323,21 @@ function dispatchAmbulance() {
     });
 }
 
-// ================= 5. FLOATING HUDS =================
-function updateFloatingHUDs(appr) {
-  // Helper to fill values
-  const setHud = (prefix, data) => {
+// ================= 5. FLOATING HUDS WITH 3-COLOR TIMERS =================
+function updateFloatingHUDs(appr, tl) {
+  const nsState = tl?.ns_signal_state || (tl?.current_phase_index === 0 ? 'green' : (tl?.current_phase_index === 1 ? 'yellow' : 'red'));
+  const nsTimer = Math.max(1, Math.ceil(tl?.ns_timer || (tl?.remaining_green > 0 ? tl.remaining_green : 25)));
+
+  const ewState = tl?.ew_signal_state || (tl?.current_phase_index === 2 ? 'green' : (tl?.current_phase_index === 3 ? 'yellow' : 'red'));
+  const ewTimer = Math.max(1, Math.ceil(tl?.ew_timer || 28));
+
+  const setHud = (prefix, data, state, timer) => {
     if (!data) return;
     const vEl = document.getElementById(`hud-veh-${prefix}`);
     const qEl = document.getElementById(`hud-q-${prefix}`);
     const dEl = document.getElementById(`hud-d-${prefix}`);
     const dot = document.getElementById(`hud-dot-${prefix}`);
+    const sigBadge = document.getElementById(`hud-sig-${prefix}`);
 
     const q = data.queue_length || 0;
     const dPct = Math.min(100, Math.round(data.density_veh_km * 1.5));
@@ -340,6 +346,7 @@ function updateFloatingHUDs(appr) {
     if (qEl) qEl.textContent = q;
     if (dEl) dEl.textContent = `${dPct}%`;
 
+    // Congestion level indicator dot
     if (dot) {
       if (q > 7 || dPct > 60) {
         dot.className = 'status-dot red';
@@ -349,12 +356,19 @@ function updateFloatingHUDs(appr) {
         dot.className = 'status-dot green';
       }
     }
+
+    // 3-Color Live Countdown Badge on each approach
+    if (sigBadge) {
+      const icon = state === 'green' ? '🟢' : (state === 'yellow' ? '🟡' : '🔴');
+      sigBadge.textContent = `${icon} ${timer}s`;
+      sigBadge.className = `hud-timer-badge ${state}`;
+    }
   };
 
-  setHud('n', appr.N);
-  setHud('s', appr.S);
-  setHud('e', appr.E);
-  setHud('w', appr.W);
+  setHud('n', appr.N, nsState, nsTimer);
+  setHud('s', appr.S, nsState, nsTimer);
+  setHud('e', appr.E, ewState, ewTimer);
+  setHud('w', appr.W, ewState, ewTimer);
 }
 
 // ================= 6. AMBULANCE CARD =================
@@ -553,189 +567,414 @@ function drawControlRoomCanvas() {
   const h = canvas.height;
   const cx = w / 2;
   const cy = h / 2;
-  const rw = 100; // Road width
+  const rw = 110; // Road width (accommodating 2 lanes each direction)
 
-  // 1. Surrounding City Terrain & Lawns (Deep green/navy)
-  ctx.fillStyle = '#091522';
+  // 1. City Landscaping / Grass Background
+  ctx.fillStyle = '#07121E';
   ctx.fillRect(0, 0, w, h);
 
-  // Corner City Blocks / Greenery
-  const drawCornerBlock = (x, y, bw, bh) => {
-    // Lawn
-    ctx.fillStyle = '#0D2220';
+  // Corner City Blocks with Lawns & Modern Buildings
+  const drawCornerCityBlock = (x, y, bw, bh, quadrant) => {
+    // Rich lawn
+    ctx.fillStyle = '#0A231E';
     ctx.fillRect(x, y, bw, bh);
 
-    // Decorative building rooftop
-    ctx.fillStyle = '#101B30';
-    ctx.fillRect(x + 12, y + 12, bw - 24, bh - 24);
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.2)';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(x + 12, y + 12, bw - 24, bh - 24);
+    // Curb edge border
+    ctx.strokeStyle = '#1E3A34';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x, y, bw, bh);
 
-    // Trees
-    ctx.fillStyle = '#155E45';
-    ctx.beginPath();
-    ctx.arc(x + 22, y + bh - 22, 7, 0, Math.PI * 2);
-    ctx.arc(x + bw - 22, y + 22, 6, 0, Math.PI * 2);
-    ctx.fill();
+    // Modern Commercial Building
+    const pad = 16;
+    const bldX = x + pad;
+    const bldY = y + pad;
+    const bldW = bw - pad * 2;
+    const bldH = bh - pad * 2;
+
+    if (bldW > 30 && bldH > 30) {
+      // Building base shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+      ctx.fillRect(bldX + 4, bldY + 4, bldW, bldH);
+
+      // Rooftop
+      ctx.fillStyle = '#101C32';
+      ctx.fillRect(bldX, bldY, bldW, bldH);
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(bldX, bldY, bldW, bldH);
+
+      // Glass skylight / HVAC detail
+      ctx.fillStyle = 'rgba(14, 165, 233, 0.15)';
+      ctx.fillRect(bldX + bldW * 0.2, bldY + bldH * 0.2, bldW * 0.6, bldH * 0.6);
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.4)';
+      ctx.strokeRect(bldX + bldW * 0.2, bldY + bldH * 0.2, bldW * 0.6, bldH * 0.6);
+    }
+
+    // Street Trees around corners
+    ctx.fillStyle = '#16654F';
+    const treeOffsets = [
+      { dx: 22, dy: bh - 20 },
+      { dx: bw - 20, dy: 22 },
+      { dx: bw - 22, dy: bh - 22 }
+    ];
+    treeOffsets.forEach(pt => {
+      ctx.beginPath();
+      ctx.arc(x + pt.dx, y + pt.dy, 7, 0, Math.PI * 2);
+      ctx.shadowColor = 'rgba(0,0,0,0.5)';
+      ctx.shadowBlur = 4;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    });
   };
 
-  drawCornerBlock(0, 0, cx - rw / 2, cy - rw / 2); // Top-Left
-  drawCornerBlock(cx + rw / 2, 0, cx - rw / 2, cy - rw / 2); // Top-Right
-  drawCornerBlock(0, cy + rw / 2, cx - rw / 2, cy - rw / 2); // Bottom-Left
-  drawCornerBlock(cx + rw / 2, cy + rw / 2, cx - rw / 2, cy - rw / 2); // Bottom-Right
+  drawCornerCityBlock(0, 0, cx - rw / 2, cy - rw / 2, 'NW');
+  drawCornerCityBlock(cx + rw / 2, 0, cx - rw / 2, cy - rw / 2, 'NE');
+  drawCornerCityBlock(0, cy + rw / 2, cx - rw / 2, cy - rw / 2, 'SW');
+  drawCornerCityBlock(cx + rw / 2, cy + rw / 2, cx - rw / 2, cy - rw / 2, 'SE');
 
-  // 2. Asphalt Roadways
-  ctx.fillStyle = '#131C2D';
-  // Vertical Road
+  // 2. Realistic Asphalt Roadways
+  ctx.fillStyle = '#141D2D';
+  // North-South Corridor
   ctx.fillRect(cx - rw / 2, 0, rw, h);
-  // Horizontal Road
+  // East-West Corridor
   ctx.fillRect(0, cy - rw / 2, w, rw);
 
   // Sidewalk Curbs
   ctx.strokeStyle = '#334155';
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 2.5;
   ctx.strokeRect(cx - rw / 2, 0, rw, h);
   ctx.strokeRect(0, cy - rw / 2, w, rw);
 
-  // Center Intersection Junction Area
-  ctx.fillStyle = '#131C2D';
+  // Center Intersection Box
+  ctx.fillStyle = '#162236';
   ctx.fillRect(cx - rw / 2, cy - rw / 2, rw, rw);
 
-  // 3. Lane Markings
+  // 3. Pavement Lane Markings
+  // Double-solid yellow centerline
   ctx.strokeStyle = '#F59E0B';
+  ctx.lineWidth = 1.5;
+
+  // North-South Centerlines
+  ctx.beginPath();
+  ctx.moveTo(cx - 2, 0); ctx.lineTo(cx - 2, cy - rw / 2);
+  ctx.moveTo(cx + 2, 0); ctx.lineTo(cx + 2, cy - rw / 2);
+  ctx.moveTo(cx - 2, cy + rw / 2); ctx.lineTo(cx - 2, h);
+  ctx.moveTo(cx + 2, cy + rw / 2); ctx.lineTo(cx + 2, h);
+  ctx.stroke();
+
+  // East-West Centerlines
+  ctx.beginPath();
+  ctx.moveTo(0, cy - 2); ctx.lineTo(cx - rw / 2, cy - 2);
+  ctx.moveTo(0, cy + 2); ctx.lineTo(cx - rw / 2, cy + 2);
+  ctx.moveTo(cx + rw / 2, cy - 2); ctx.lineTo(w, cy - 2);
+  ctx.moveTo(cx + rw / 2, cy + 2); ctx.lineTo(w, cy + 2);
+  ctx.stroke();
+
+  // Dashed White Lane Dividers
+  ctx.strokeStyle = '#94A3B8';
   ctx.setLineDash([8, 8]);
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 1.5;
 
-  // North lane divider
   ctx.beginPath();
-  ctx.moveTo(cx, 0);
-  ctx.lineTo(cx, cy - rw / 2);
-  ctx.stroke();
-
-  // South lane divider
-  ctx.beginPath();
-  ctx.moveTo(cx, cy + rw / 2);
-  ctx.lineTo(cx, h);
-  ctx.stroke();
-
-  // West lane divider
-  ctx.beginPath();
-  ctx.moveTo(0, cy);
-  ctx.lineTo(cx - rw / 2, cy);
-  ctx.stroke();
-
-  // East lane divider
-  ctx.beginPath();
-  ctx.moveTo(cx + rw / 2, cy);
-  ctx.lineTo(w, cy);
+  // North inbound/outbound sub-dividers
+  ctx.moveTo(cx - rw / 4, 0); ctx.lineTo(cx - rw / 4, cy - rw / 2);
+  ctx.moveTo(cx + rw / 4, 0); ctx.lineTo(cx + rw / 4, cy - rw / 2);
+  // South
+  ctx.moveTo(cx - rw / 4, cy + rw / 2); ctx.lineTo(cx - rw / 4, h);
+  ctx.moveTo(cx + rw / 4, cy + rw / 2); ctx.lineTo(cx + rw / 4, h);
+  // West
+  ctx.moveTo(0, cy - rw / 4); ctx.lineTo(cx - rw / 2, cy - rw / 4);
+  ctx.moveTo(0, cy + rw / 4); ctx.lineTo(cx - rw / 2, cy + rw / 4);
+  // East
+  ctx.moveTo(cx + rw / 2, cy - rw / 4); ctx.lineTo(w, cy - rw / 4);
+  ctx.moveTo(cx + rw / 2, cy + rw / 4); ctx.lineTo(w, cy + rw / 4);
   ctx.stroke();
 
   ctx.setLineDash([]); // Reset dash
 
-  // 4. Pedestrian Crosswalk Stripes
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
-  const drawCrosswalk = (startX, startY, isHorizontal) => {
-    const stripes = 7;
-    for (let i = 0; i < stripes; i++) {
-      if (isHorizontal) {
-        ctx.fillRect(startX + i * 14, startY, 9, 6);
+  // 4. Solid White Stop Lines
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.lineWidth = 3.5;
+
+  // North Stop Line (Southbound Inbound: right side of centerline)
+  ctx.beginPath();
+  ctx.moveTo(cx - rw / 2, cy - rw / 2);
+  ctx.lineTo(cx, cy - rw / 2);
+  ctx.stroke();
+
+  // South Stop Line (Northbound Inbound: left side from bottom)
+  ctx.beginPath();
+  ctx.moveTo(cx, cy + rw / 2);
+  ctx.lineTo(cx + rw / 2, cy + rw / 2);
+  ctx.stroke();
+
+  // West Stop Line (Eastbound Inbound: bottom half of road)
+  ctx.beginPath();
+  ctx.moveTo(cx - rw / 2, cy);
+  ctx.lineTo(cx - rw / 2, cy + rw / 2);
+  ctx.stroke();
+
+  // East Stop Line (Westbound Inbound: top half of road)
+  ctx.beginPath();
+  ctx.moveTo(cx + rw / 2, cy - rw / 2);
+  ctx.lineTo(cx + rw / 2, cy);
+  ctx.stroke();
+
+  // 5. Zebra Pedestrian Crosswalks
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+  const drawZebra = (sx, sy, count, isHoriz) => {
+    for (let i = 0; i < count; i++) {
+      if (isHoriz) {
+        ctx.fillRect(sx + i * 14, sy, 8, 7);
       } else {
-        ctx.fillRect(startX, startY + i * 14, 6, 9);
+        ctx.fillRect(sx, sy + i * 14, 7, 8);
       }
     }
   };
+  drawZebra(cx - rw / 2 + 4, cy - rw / 2 - 11, 7, true);   // North
+  drawZebra(cx - rw / 2 + 4, cy + rw / 2 + 4, 7, true);    // South
+  drawZebra(cx - rw / 2 - 11, cy - rw / 2 + 4, 7, false);  // West
+  drawZebra(cx + rw / 2 + 4, cy - rw / 2 + 4, 7, false);   // East
 
-  drawCrosswalk(cx - rw / 2 + 3, cy - rw / 2 - 10, true);  // North
-  drawCrosswalk(cx - rw / 2 + 3, cy + rw / 2 + 4, true);   // South
-  drawCrosswalk(cx - rw / 2 - 10, cy - rw / 2 + 3, false); // West
-  drawCrosswalk(cx + rw / 2 + 4, cy - rw / 2 + 3, false);  // East
+  // 6. Signal States & Timers for Both Corridors
+  let nsState = 'green';
+  let nsTimer = 25;
+  let ewState = 'red';
+  let ewTimer = 29;
 
-  // 5. Center Green Wave Signal Pulse
-  let isNSGreen = true;
-  let isEWGreen = false;
-  if (lastTelemetry && lastTelemetry.network && lastTelemetry.network.intersections) {
+  if (lastTelemetry?.network?.intersections) {
     const tl = lastTelemetry.network.intersections['A0'];
     if (tl) {
-      isNSGreen = tl.current_phase_index === 0;
-      isEWGreen = tl.current_phase_index === 2;
+      nsState = tl.ns_signal_state || (tl.current_phase_index === 0 ? 'green' : (tl.current_phase_index === 1 ? 'yellow' : 'red'));
+      nsTimer = Math.max(1, Math.ceil(tl.ns_timer || (tl.remaining_green > 0 ? tl.remaining_green : 25)));
+      ewState = tl.ew_signal_state || (tl.current_phase_index === 2 ? 'green' : (tl.current_phase_index === 3 ? 'yellow' : 'red'));
+      ewTimer = Math.max(1, Math.ceil(tl.ew_timer || 29));
     }
   }
 
-  // Glowing center signal aura
-  ctx.beginPath();
-  ctx.arc(cx, cy, 28, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(16, 185, 129, 0.14)';
-  ctx.fill();
+  // 7. Physical 3-Aspect Traffic Lights with Digital Timers on EACH Approach
+  drawApproachTrafficLights(cx, cy, rw, nsState, nsTimer, ewState, ewTimer);
 
-  ctx.beginPath();
-  ctx.arc(cx, cy, 14, 0, Math.PI * 2);
-  ctx.fillStyle = '#060E1A';
-  ctx.fill();
-  ctx.strokeStyle = '#10B981';
-  ctx.lineWidth = 2;
-  ctx.stroke();
+  // 8. Center Green-Wave Aura Beacon
+  drawCenterSignalBeacon(cx, cy, nsState, ewState);
 
-  // Traffic Light Indicator Head in Center
-  ctx.beginPath();
-  ctx.arc(cx, cy, 6, 0, Math.PI * 2);
-  ctx.fillStyle = isNSGreen || isEWGreen ? '#10B981' : '#F59E0B';
-  ctx.shadowColor = ctx.fillStyle;
-  ctx.shadowBlur = 10;
-  ctx.fill();
-  ctx.shadowBlur = 0;
-
-  // 6. Draw Real SUMO Vehicles
+  // 9. Realistic Vehicles (Filtered to Intersection A0)
   if (lastTelemetry && lastTelemetry.vehicles) {
     drawVehicles(cx, cy);
   }
 }
 
+// Draw authentic 3-color traffic light housings with countdown timers on every lane
+function drawApproachTrafficLights(cx, cy, rw, nsState, nsTimer, ewState, ewTimer) {
+  // Helper to draw a vertical 3-color traffic light fixture + countdown badge
+  const drawLightFixture = (x, y, state, timer, orientation = 'vertical') => {
+    ctx.save();
+    ctx.translate(x, y);
+
+    const fw = 18;
+    const fh = 46;
+
+    // Outer matte-black enclosure
+    ctx.fillStyle = '#060B12';
+    ctx.beginPath();
+    ctx.roundRect(-fw / 2, -fh / 2, fw, fh, 4);
+    ctx.fill();
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // 3 Lamps: Red (top), Yellow (middle), Green (bottom)
+    const lamps = [
+      { color: 'red', hex: '#EF4444', dimHex: '#280A0A', yOffset: -14 },
+      { color: 'yellow', hex: '#F59E0B', dimHex: '#261C08', yOffset: 0 },
+      { color: 'green', hex: '#10B981', dimHex: '#082618', yOffset: 14 }
+    ];
+
+    lamps.forEach(lamp => {
+      const isLit = lamp.color === state;
+      ctx.beginPath();
+      ctx.arc(0, lamp.yOffset, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = isLit ? lamp.hex : lamp.dimHex;
+
+      if (isLit) {
+        ctx.shadowColor = lamp.hex;
+        ctx.shadowBlur = 14;
+      }
+      ctx.fill();
+      ctx.shadowBlur = 0; // reset
+
+      // Visor hood above lamp
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(0, lamp.yOffset - 1, 5.5, Math.PI * 1.1, Math.PI * 1.9);
+      ctx.stroke();
+    });
+
+    // Attached Digital Countdown Timer Badge
+    const timerW = 34;
+    const timerH = 16;
+    const timerY = -fh / 2 - timerH / 2 - 3;
+
+    ctx.fillStyle = '#050D1A';
+    ctx.beginPath();
+    ctx.roundRect(-timerW / 2, timerY - timerH / 2, timerW, timerH, 3);
+    ctx.fill();
+
+    const activeColor = state === 'green' ? '#10B981' : (state === 'yellow' ? '#F59E0B' : '#EF4444');
+    ctx.strokeStyle = activeColor;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.fillStyle = activeColor;
+    ctx.font = 'bold 10px "JetBrains Mono", Consolas, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`${timer}s`, 0, timerY);
+
+    ctx.restore();
+  };
+
+  // 1. North Approach Light (Incoming Southbound traffic, placed at North stopline)
+  drawLightFixture(cx - rw / 2 - 16, cy - rw / 2 - 14, nsState, nsTimer);
+
+  // 2. South Approach Light (Incoming Northbound traffic, placed at South stopline)
+  drawLightFixture(cx + rw / 2 + 16, cy + rw / 2 + 14, nsState, nsTimer);
+
+  // 3. West Approach Light (Incoming Eastbound traffic, placed at West stopline)
+  drawLightFixture(cx - rw / 2 - 14, cy + rw / 2 + 16, ewState, ewTimer);
+
+  // 4. East Approach Light (Incoming Westbound traffic, placed at East stopline)
+  drawLightFixture(cx + rw / 2 + 14, cy - rw / 2 - 16, ewState, ewTimer);
+}
+
+// Center Green-Wave Aura Beacon
+function drawCenterSignalBeacon(cx, cy, nsState, ewState) {
+  const isGreen = nsState === 'green' || ewState === 'green';
+  const isYellow = nsState === 'yellow' || ewState === 'yellow';
+  const beaconColor = isGreen ? '#10B981' : (isYellow ? '#F59E0B' : '#EF4444');
+
+  // Pulsing radiant circle
+  ctx.beginPath();
+  ctx.arc(cx, cy, 26, 0, Math.PI * 2);
+  ctx.fillStyle = isGreen ? 'rgba(16, 185, 129, 0.12)' : (isYellow ? 'rgba(245, 158, 11, 0.12)' : 'rgba(239, 68, 68, 0.12)');
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, 14, 0, Math.PI * 2);
+  ctx.fillStyle = '#081220';
+  ctx.fill();
+  ctx.strokeStyle = beaconColor;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, 6, 0, Math.PI * 2);
+  ctx.fillStyle = beaconColor;
+  ctx.shadowColor = beaconColor;
+  ctx.shadowBlur = 10;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+}
+
+// 9. Realistic Vehicles (Strictly Filtered to Intersection A0)
 function drawVehicles(cx, cy) {
   const vehs = lastTelemetry.vehicles;
   if (!vehs || !vehs.length) return;
 
   const origin = { x: 150, y: 150 };
-  const scale = 1.25;
+  const scale = 1.35;
+
+  // Allowed approach/exit edges for Intersection A0
+  const allowedEdges = [
+    'left0A0', 'bottom0A0', 'A1A0', 'B0A0',
+    'A0B0', 'A0A1', 'A0bottom0', 'A0left0'
+  ];
 
   vehs.forEach(v => {
+    // 1. FILTER: Ignore vehicles belonging to far-away corridor junctions (e.g. B0, B1)
+    const isRelevantRoad = v.road_id && (allowedEdges.some(e => v.road_id.startsWith(e)) || v.road_id.includes('A0'));
+    const distFromCenter = Math.hypot(v.x - origin.x, v.y - origin.y);
+    if (!isRelevantRoad && distFromCenter > 90) {
+      return; // Skip vehicles from other junctions
+    }
+
     const rx = (v.x - origin.x) * scale;
-    const ry = -(v.y - origin.y) * scale;
+    const ry = -(v.y - origin.y) * scale; // Invert y for canvas
 
     const sx = cx + rx;
     const sy = cy + ry;
 
-    if (sx >= -15 && sx <= canvas.width + 15 && sy >= -15 && sy <= canvas.height + 15) {
+    // Viewport bounds check
+    if (sx >= -20 && sx <= canvas.width + 20 && sy >= -20 && sy <= canvas.height + 20) {
       ctx.save();
       ctx.translate(sx, sy);
       ctx.rotate((v.angle * Math.PI) / 180);
 
+      const carW = 14;
+      const carL = 26;
+
+      // Drop shadow beneath chassis
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.fillRect(-carW / 2 + 1, -carL / 2 + 2, carW - 2, carL);
+
       if (v.is_ambulance) {
-        // Emergency Ambulance with flashing beacon
-        const flash = Math.floor(Date.now() / 140) % 2 === 0;
-
-        ctx.fillStyle = '#EF4444';
-        ctx.fillRect(-6, -13, 12, 26);
-        ctx.strokeStyle = '#FFFFFF';
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(-6, -13, 12, 26);
-
-        // Flashing blue/red beacon
+        // High-detail Emergency Vehicle
+        // White Chassis
+        ctx.fillStyle = '#FFFFFF';
         ctx.beginPath();
-        ctx.arc(0, 0, 5, 0, Math.PI * 2);
+        ctx.roundRect(-carW / 2, -carL / 2, carW, carL, 3);
+        ctx.fill();
+        ctx.strokeStyle = '#EF4444';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Red cross on roof
+        ctx.fillStyle = '#EF4444';
+        ctx.fillRect(-2, -4, 4, 10);
+        ctx.fillRect(-5, -1, 10, 4);
+
+        // Windshield
+        ctx.fillStyle = '#0284C7';
+        ctx.fillRect(-carW / 2 + 2, -carL / 2 + 3, carW - 4, 4);
+
+        // Alternating flashing emergency siren
+        const flash = Math.floor(Date.now() / 140) % 2 === 0;
         ctx.fillStyle = flash ? '#38BDF8' : '#EF4444';
+        ctx.beginPath();
+        ctx.arc(0, 7, 3.5, 0, Math.PI * 2);
         ctx.shadowColor = ctx.fillStyle;
-        ctx.shadowBlur = 14;
+        ctx.shadowBlur = 18;
         ctx.fill();
         ctx.shadowBlur = 0;
       } else {
-        // Modern Passenger Vehicle (Cyan/White)
-        ctx.fillStyle = '#38BDF8';
-        ctx.fillRect(-5, -9, 10, 18);
-        ctx.strokeStyle = '#0284C7';
+        // High-detail Passenger Vehicle
+        const bodyColor = v.color || '#38BDF8';
+        ctx.fillStyle = bodyColor;
+        ctx.beginPath();
+        ctx.roundRect(-carW / 2, -carL / 2, carW, carL, 3);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
         ctx.lineWidth = 1;
-        ctx.strokeRect(-5, -9, 10, 18);
+        ctx.stroke();
+
+        // Front Windshield
+        ctx.fillStyle = '#0B1322';
+        ctx.fillRect(-carW / 2 + 2, -carL / 2 + 4, carW - 4, 4);
+        // Rear Windshield
+        ctx.fillRect(-carW / 2 + 2, carL / 2 - 7, carW - 4, 3);
+
+        // Headlights (warm beam)
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.9)';
+        ctx.fillRect(-carW / 2 + 1, -carL / 2, 3, 2);
+        ctx.fillRect(carW / 2 - 4, -carL / 2, 3, 2);
+
+        // Rear brake lights
+        ctx.fillStyle = '#EF4444';
+        ctx.fillRect(-carW / 2 + 1, carL / 2 - 2, 3, 2);
+        ctx.fillRect(carW / 2 - 4, carL / 2 - 2, 3, 2);
       }
+
       ctx.restore();
     }
   });
