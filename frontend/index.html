@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="/static/styles.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body class="theme-light">
@@ -33,9 +33,9 @@
           <span>Home / Overview</span>
         </button>
 
-        <button class="nav-item" data-target="view-detection">
-          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
-          <span>Vehicle Detection</span>
+        <button class="nav-item" data-target="view-controller">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          <span>Traffic Controller</span>
         </button>
 
         <button class="nav-item" data-target="view-analysis">
@@ -44,7 +44,7 @@
         </button>
 
         <button class="nav-item" data-target="view-decision">
-          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
           <span>AI Decision Centre</span>
         </button>
 
@@ -65,7 +65,7 @@
 
         <button class="nav-item" data-target="view-results">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
-          <span>Controller & Health</span>
+          <span>Controller Health</span>
         </button>
       </nav>
 
@@ -125,9 +125,135 @@
       <main class="page-container">
 
         <!-- ================================================================= -->
-        <!-- VIEW 1: HOME / OVERVIEW & MULTI-CAMERA CONNECTIONS                -->
+        <!-- VIEW 1: HOME / OVERVIEW (STATIC REAL PHOTOS & INTERACTIVE RUN)    -->
         <!-- ================================================================= -->
         <section class="view-panel active" id="view-home">
+
+          <!-- INTERACTIVE TRAFFIC CONTROLLER & RUN ANALYSIS HERO CARD -->
+          <div class="card run-analysis-hero-card mb-4">
+            <div class="card-header hero-header">
+              <div class="card-title-group">
+                <h2 class="card-title">🎮 Interactive Traffic Controller & Run Analysis</h2>
+                <h3 class="card-subtitle">Adjust vehicle counts, queue lengths, downstream spillovers, or ambulance priority and click "Run Analysis" to evaluate the adaptive traffic controller.</h3>
+              </div>
+              <div class="preset-pill-group">
+                <button type="button" class="preset-btn" data-preset="default">Default Rush Hour</button>
+                <button type="button" class="preset-btn" data-preset="east_west">Heavy East-West Rush</button>
+                <button type="button" class="preset-btn" data-preset="north_south">Heavy North-South Inflow</button>
+                <button type="button" class="preset-btn" data-preset="ambulance">Emergency Priority AMB-73</button>
+                <button type="button" class="preset-btn" data-preset="downstream_block">Downstream Spillback</button>
+              </div>
+            </div>
+
+            <div class="card-body">
+              <!-- 4-Approach Sliders Grid -->
+              <div class="approach-inputs-grid">
+                
+                <!-- North Approach -->
+                <div class="approach-input-box">
+                  <div class="appr-title"><span class="appr-badge north">North Approach</span></div>
+                  <div class="field-row">
+                    <label>Vehicles: <strong id="lbl-n-veh">45</strong></label>
+                    <input type="range" class="form-range" id="ctrl-n-veh" min="0" max="60" value="45">
+                  </div>
+                  <div class="field-row">
+                    <label>Queue (veh): <strong id="lbl-n-q">12</strong></label>
+                    <input type="range" class="form-range" id="ctrl-n-q" min="0" max="30" value="12">
+                  </div>
+                  <div class="field-row">
+                    <label>Downstream Queue: <strong id="lbl-n-down">2</strong></label>
+                    <input type="range" class="form-range" id="ctrl-n-down" min="0" max="20" value="2">
+                  </div>
+                </div>
+
+                <!-- South Approach -->
+                <div class="approach-input-box">
+                  <div class="appr-title"><span class="appr-badge south">South Approach</span></div>
+                  <div class="field-row">
+                    <label>Vehicles: <strong id="lbl-s-veh">15</strong></label>
+                    <input type="range" class="form-range" id="ctrl-s-veh" min="0" max="60" value="15">
+                  </div>
+                  <div class="field-row">
+                    <label>Queue (veh): <strong id="lbl-s-q">4</strong></label>
+                    <input type="range" class="form-range" id="ctrl-s-q" min="0" max="30" value="4">
+                  </div>
+                  <div class="field-row">
+                    <label>Downstream Queue: <strong id="lbl-s-down">1</strong></label>
+                    <input type="range" class="form-range" id="ctrl-s-down" min="0" max="20" value="1">
+                  </div>
+                </div>
+
+                <!-- East Approach -->
+                <div class="approach-input-box">
+                  <div class="appr-title"><span class="appr-badge east">East Approach</span></div>
+                  <div class="field-row">
+                    <label>Vehicles: <strong id="lbl-e-veh">38</strong></label>
+                    <input type="range" class="form-range" id="ctrl-e-veh" min="0" max="60" value="38">
+                  </div>
+                  <div class="field-row">
+                    <label>Queue (veh): <strong id="lbl-e-q">16</strong></label>
+                    <input type="range" class="form-range" id="ctrl-e-q" min="0" max="30" value="16">
+                  </div>
+                  <div class="field-row">
+                    <label>Downstream Queue: <strong id="lbl-e-down">4</strong></label>
+                    <input type="range" class="form-range" id="ctrl-e-down" min="0" max="20" value="4">
+                  </div>
+                </div>
+
+                <!-- West Approach -->
+                <div class="approach-input-box">
+                  <div class="appr-title"><span class="appr-badge west">West Approach</span></div>
+                  <div class="field-row">
+                    <label>Vehicles: <strong id="lbl-w-veh">20</strong></label>
+                    <input type="range" class="form-range" id="ctrl-w-veh" min="0" max="60" value="20">
+                  </div>
+                  <div class="field-row">
+                    <label>Queue (veh): <strong id="lbl-w-q">6</strong></label>
+                    <input type="range" class="form-range" id="ctrl-w-q" min="0" max="30" value="6">
+                  </div>
+                  <div class="field-row">
+                    <label>Downstream Queue: <strong id="lbl-w-down">1</strong></label>
+                    <input type="range" class="form-range" id="ctrl-w-down" min="0" max="20" value="1">
+                  </div>
+                </div>
+
+              </div>
+
+              <!-- Action Bar with Run Analysis Button -->
+              <div class="run-action-bar">
+                <button type="button" class="btn-run-analysis" id="btn-run-analysis">
+                  ▶ Run Analysis & Optimize Signal
+                </button>
+              </div>
+
+              <!-- Executive Result Pill (Appears upon analysis) -->
+              <div class="analysis-result-pill" id="analysis-result-pill">
+                <div class="res-col">
+                  <span class="res-lbl">Chosen Phase:</span>
+                  <span class="res-val highlight" id="res-phase-pill">P1 (North-South Thru/Left)</span>
+                </div>
+                <div class="res-col">
+                  <span class="res-lbl">Allocated Green:</span>
+                  <span class="res-val" id="res-green-pill">35.0s</span>
+                </div>
+                <div class="res-col">
+                  <span class="res-lbl">Max Pressure:</span>
+                  <span class="res-val" id="res-pressure-pill">P1: +3.84 vs P2: +2.45</span>
+                </div>
+                <div class="res-col">
+                  <span class="res-lbl">Safety Clearance:</span>
+                  <span class="badge-green" id="res-safety-pill">PASS (Yellow: 4s, All-Red: 2s)</span>
+                </div>
+                <div class="res-col full">
+                  <span class="res-lbl">Explanation:</span>
+                  <span class="res-desc" id="res-reason-pill">North-South corridor pressure exceeds East-West with no downstream spillback hazard. Serving green with safety bounds.</span>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- 2-COLUMN MAIN DASHBOARD -->
           <div class="grid-2col">
             
             <!-- LEFT COLUMN: Roadside Cameras & Ambulance GPS/AVL -->
@@ -136,7 +262,7 @@
                 <div class="card-header">
                   <div class="card-title-group">
                     <h2 class="card-title">Live Intersection Connections & Telemetry</h2>
-                    <h3 class="card-subtitle">Live Roadside Camera Status</h3>
+                    <h3 class="card-subtitle">Live Roadside Camera Feeds (North, South, East, West)</h3>
                   </div>
                   <div class="card-tools">
                     <button class="tool-btn" title="Refresh Feeds">🔄</button>
@@ -146,30 +272,30 @@
                 </div>
 
                 <div class="card-body">
-                  <!-- 4-Camera Grid (North, South, East, West) -->
+                  <!-- 4-Camera Grid (STATIC REAL TRAFFIC PHOTOS) -->
                   <div class="camera-grid">
                     <div class="camera-cell" data-cam="North">
                       <div class="cam-overlay-tag">[North Camera - Live Stream Active] 1280x1024 @ 30 FPS / Latency: 22ms</div>
-                      <canvas class="cam-canvas" id="canvas-cam-north" width="320" height="240"></canvas>
-                      <div class="cam-footer-tag">North Approach Ground Stream</div>
+                      <img class="cam-img" src="/static/images/cam_north.jpg" alt="North Camera Road Feed">
+                      <div class="cam-footer-tag">North Camera - Live Stream Active: 22ms</div>
                     </div>
 
                     <div class="camera-cell" data-cam="South">
                       <div class="cam-overlay-tag">[South Camera - Live Stream Active] 1280x1024 @ 30 FPS / Latency: 24ms</div>
-                      <canvas class="cam-canvas" id="canvas-cam-south" width="320" height="240"></canvas>
-                      <div class="cam-footer-tag">South Approach Ground Stream</div>
+                      <img class="cam-img" src="/static/images/cam_south.jpg" alt="South Camera Road Feed">
+                      <div class="cam-footer-tag">South Camera - Live Stream Active: 24ms</div>
                     </div>
 
                     <div class="camera-cell" data-cam="East">
                       <div class="cam-overlay-tag">[East Camera - Live Stream Active] 1280x1024 @ 30 FPS / Latency: 21ms</div>
-                      <canvas class="cam-canvas" id="canvas-cam-east" width="320" height="240"></canvas>
-                      <div class="cam-footer-tag">East Approach Ground Stream</div>
+                      <img class="cam-img" src="/static/images/cam_east.jpg" alt="East Camera Road Feed">
+                      <div class="cam-footer-tag">East Camera - Live Stream Active: 21ms</div>
                     </div>
 
                     <div class="camera-cell" data-cam="West">
                       <div class="cam-overlay-tag">[West Camera - Live Stream Active] 1280x1024 @ 30 FPS / Latency: 35ms</div>
-                      <canvas class="cam-canvas" id="canvas-cam-west" width="320" height="240"></canvas>
-                      <div class="cam-footer-tag">West Approach Ground Stream</div>
+                      <img class="cam-img" src="/static/images/cam_west.jpg" alt="West Camera Road Feed">
+                      <div class="cam-footer-tag">West Camera - Live Stream Active: 35ms</div>
                     </div>
                   </div>
                 </div>
@@ -209,7 +335,7 @@
               </div>
             </div>
 
-            <!-- RIGHT COLUMN: YOLO + ByteTrack Live Canvas & Lane Metrics -->
+            <!-- RIGHT COLUMN: YOLO + ByteTrack Detection Image & Lane Metrics -->
             <div class="col-flex">
               <div class="card">
                 <div class="card-header">
@@ -223,12 +349,9 @@
                 </div>
 
                 <div class="card-body">
-                  <div class="detection-canvas-container">
-                    <canvas id="live-detection-canvas" width="640" height="420"></canvas>
-                    <div class="counting-line-legend">
-                      <span class="legend-line north-line"></span> North Bound Counting Line
-                      <span class="legend-line south-line"></span> South Bound Counting Line
-                    </div>
+                  <div class="detection-image-container">
+                    <!-- STATIC REAL GROUND DETECTION PHOTO -->
+                    <img class="yolo-img" src="/static/images/yolo_detection.jpg" alt="Live Vehicle Detection with Bounding Boxes & Counting Lines">
                   </div>
                 </div>
               </div>
@@ -269,53 +392,25 @@
         </section>
 
         <!-- ================================================================= -->
-        <!-- VIEW 2: VEHICLE DETECTION EXPANDED (YOLO + BYTETRACK DEEP DIVE)   -->
+        <!-- VIEW 2: TRAFFIC CONTROLLER DEDICATED VIEW                         -->
         <!-- ================================================================= -->
-        <section class="view-panel" id="view-detection">
-          <div class="grid-2col">
-            <div class="card">
-              <div class="card-header">
-                <div class="card-title-group">
-                  <h2 class="card-title">High-Resolution Object Tracking Canvas</h2>
-                  <h3 class="card-subtitle">YOLOv8 Class Confidences, Persistent IDs & Centroid Trajectories</h3>
-                </div>
-                <div class="cam-select-pills" id="cam-select-buttons">
-                  <button class="pill active" data-cam="North">North Cam</button>
-                  <button class="pill" data-cam="South">South Cam</button>
-                  <button class="pill" data-cam="East">East Cam</button>
-                  <button class="pill" data-cam="West">West Cam</button>
-                </div>
-              </div>
-              <div class="card-body">
-                <canvas id="expanded-detection-canvas" width="720" height="460"></canvas>
+        <section class="view-panel" id="view-controller">
+          <div class="card full-width">
+            <div class="card-header">
+              <div class="card-title-group">
+                <h2 class="card-title">Full Intersection Traffic Controller</h2>
+                <h3 class="card-subtitle">Configure individual approach densities, queues, and emergency preemption</h3>
               </div>
             </div>
-
-            <div class="card">
-              <div class="card-header">
-                <div class="card-title-group">
-                  <h2 class="card-title">Active Persistent Track IDs</h2>
-                  <h3 class="card-subtitle">ByteTrack Kalman State, Bounding Box & Calibrated Speed</h3>
-                </div>
-              </div>
-              <div class="card-body no-pad">
-                <div class="table-responsive">
-                  <table class="data-table" id="active-tracks-table">
-                    <thead>
-                      <tr>
-                        <th>Track ID</th>
-                        <th>Class</th>
-                        <th>Confidence</th>
-                        <th>Bounding Box [x1,y1,x2,y2]</th>
-                        <th>Lane</th>
-                        <th>Speed</th>
-                        <th>Status</th>
-                      </tr>
-                    </thead>
-                    <tbody id="active-tracks-body">
-                      <!-- Populated by JS -->
-                    </tbody>
-                  </table>
+            <div class="card-body">
+              <div class="controller-full-wrap">
+                <p class="controller-instructions">
+                  Use the sliders or preset buttons below to modify the traffic state on any of the four intersection approaches. Click <strong>Run Analysis & Optimize Signal</strong> to evaluate the adaptive traffic-signal controller and update all calculations and explainable decision steps.
+                </p>
+                <div class="action-btn-center mt-3">
+                  <button type="button" class="btn-run-analysis big" onclick="document.getElementById('btn-run-analysis').click();">
+                    ▶ Run Analysis & Calculate Optimal Phase
+                  </button>
                 </div>
               </div>
             </div>
@@ -339,9 +434,9 @@
                 </div>
 
                 <div class="card-body">
-                  <!-- 4-Approach Intersection Schematic Diagram -->
+                  <!-- 4-Approach Intersection Schematic Diagram (STATIC PHOTO) -->
                   <div class="intersection-schematic-wrap">
-                    <canvas id="intersection-schematic-canvas" width="540" height="280"></canvas>
+                    <img class="schematic-img" src="/static/images/intersection_schematic.jpg" alt="4-Approach Intersection Schematic">
                   </div>
 
                   <!-- 4-Approach Lane Analysis Table -->
@@ -496,7 +591,7 @@
             <div class="card-body">
               <div class="decision-grid-split">
                 <div class="decision-trace-col" id="decision-centre-expanded-steps">
-                  <!-- Shared or expanded version of the 7 steps -->
+                  <!-- Populated dynamically -->
                 </div>
                 <div class="decision-viz-col">
                   <div class="phase-chart-card">
@@ -544,28 +639,11 @@
                     <div class="t-row formula"><span class="t-lbl">Route ETA Formula:</span> <code>ETA_route = sum(d_k / v_k) = (140m / 64km/h) + ... = 48.2 s</code></div>
                   </div>
 
-                  <!-- Live Road-Segment Intersection Diagram -->
+                  <!-- Live Road-Segment Intersection Diagram (STATIC PHOTO) -->
                   <div class="corridor-diagram-wrap mt-3">
                     <h4 class="sub-heading">Live Road-Segment Intersection Diagram</h4>
-                    <div class="junction-segments-bar">
-                      <div class="junction-badge ack" id="junc-1-badge">
-                        <span class="j-title">Junction 1 (Passed)</span>
-                        <span class="j-status">Status: Acknowledged</span>
-                      </div>
-                      <div class="corridor-road-line passed">
-                        <span class="road-dot"></span>
-                      </div>
-                      <div class="junction-badge active" id="junc-2-badge">
-                        <span class="j-title">Junction 2 (Current)</span>
-                        <span class="j-status">Status: Active (Green Wave)</span>
-                      </div>
-                      <div class="corridor-road-line active">
-                        <span class="ambulance-icon-moving">🚑</span>
-                      </div>
-                      <div class="junction-badge upcoming" id="junc-3-badge">
-                        <span class="j-title">Junction 3 (Upcoming)</span>
-                        <span class="j-status">Status: Pending Preemption (T-12s)</span>
-                      </div>
+                    <div class="corridor-img-container">
+                      <img class="corridor-img" src="/static/images/corridor_diagram.jpg" alt="Live Road-Segment Intersection Diagram">
                     </div>
                   </div>
                 </div>

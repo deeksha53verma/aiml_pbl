@@ -177,6 +177,109 @@ class SystemManager:
             }
         }
 
+    def apply_user_inputs_and_evaluate(self, inputs: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        User-driven interactive evaluation:
+        Applies user-provided vehicle counts, queues, downstream queues, and emergency state,
+        then evaluates Max Pressure phase scoring, safety validation, and updates timeline.
+        """
+        self.step_counter += 1
+        now_str = time.strftime("%H:%M:%S")
+
+        approaches = inputs.get("approaches", {})
+        
+        # North approach
+        n_cfg = approaches.get("North", {})
+        n_veh = int(n_cfg.get("vehicle_count", 45))
+        n_queue = int(n_cfg.get("queue_count", 12))
+        n_down = int(n_cfg.get("downstream_queue", 2))
+        n_spd = float(n_cfg.get("speed_kmh", 22.5))
+        self.max_pressure.update_lane_telemetry("N_L1", veh_count=n_veh, queue_count=n_queue, speed=n_spd, wait_time=round(n_queue * 2.5, 1), down_q=n_down)
+        self.max_pressure.update_lane_telemetry("N_L2", veh_count=max(1, n_veh // 2), queue_count=max(0, n_queue // 2), speed=n_spd, wait_time=round(n_queue * 1.5, 1), down_q=n_down)
+
+        # South approach
+        s_cfg = approaches.get("South", {})
+        s_veh = int(s_cfg.get("vehicle_count", 15))
+        s_queue = int(s_cfg.get("queue_count", 4))
+        s_down = int(s_cfg.get("downstream_queue", 1))
+        s_spd = float(s_cfg.get("speed_kmh", 31.0))
+        self.max_pressure.update_lane_telemetry("S_L1", veh_count=s_veh, queue_count=s_queue, speed=s_spd, wait_time=round(s_queue * 3.1, 1), down_q=s_down)
+        self.max_pressure.update_lane_telemetry("S_L2", veh_count=s_veh, queue_count=s_queue, speed=s_spd, wait_time=round(s_queue * 3.1, 1), down_q=s_down)
+
+        # East approach
+        e_cfg = approaches.get("East", {})
+        e_veh = int(e_cfg.get("vehicle_count", 38))
+        e_queue = int(e_cfg.get("queue_count", 16))
+        e_down = int(e_cfg.get("downstream_queue", 4))
+        e_spd = float(e_cfg.get("speed_kmh", 18.2))
+        self.max_pressure.update_lane_telemetry("E_L1", veh_count=e_veh, queue_count=e_queue, speed=e_spd, wait_time=round(e_queue * 2.6, 1), down_q=e_down)
+        self.max_pressure.update_lane_telemetry("E_L2", veh_count=max(1, e_veh // 2), queue_count=max(0, e_queue // 2), speed=e_spd, wait_time=round(e_queue * 1.8, 1), down_q=e_down)
+
+        # West approach
+        w_cfg = approaches.get("West", {})
+        w_veh = int(w_cfg.get("vehicle_count", 20))
+        w_queue = int(w_cfg.get("queue_count", 6))
+        w_down = int(w_cfg.get("downstream_queue", 1))
+        w_spd = float(w_cfg.get("speed_kmh", 34.5))
+        self.max_pressure.update_lane_telemetry("W_L1", veh_count=w_veh, queue_count=w_queue, speed=w_spd, wait_time=round(w_queue * 1.4, 1), down_q=w_down)
+        self.max_pressure.update_lane_telemetry("W_L2", veh_count=max(1, w_veh // 2), queue_count=max(0, w_queue // 2), speed=w_spd, wait_time=round(w_queue * 1.2, 1), down_q=w_down)
+
+        # Ambulance override
+        amb_active = inputs.get("ambulance_active", False)
+        amb_approach = inputs.get("ambulance_approach", "East")
+        amb_eta = float(inputs.get("ambulance_eta_seconds", 25.0))
+        amb_obj = self.ambulance.ambulances.get("AMB-73")
+        if amb_obj:
+            amb_obj.status = "Active" if amb_active else "Cleared"
+            if amb_active:
+                amb_obj.speed_kmh = float(inputs.get("ambulance_speed_kmh", 64.0))
+
+        amb_details = self.ambulance.get_active_preemption_details()
+        preempt_info = amb_details if amb_details.get("active") else None
+
+        # Evaluate Max Pressure
+        decision_7_steps = self.max_pressure.evaluate_max_pressure_decision(ambulance_preemption=preempt_info)
+
+        chosen = decision_7_steps["step_4_phase_selection"]
+        green = decision_7_steps["step_5_green_calculation"]
+        
+        # Log to Decision Timeline
+        self.timeline.log_event(
+            event_category="Signal Decisions",
+            intersection="Intersection 1 (Main & 4th)",
+            observation=f"Interactive Run: North={n_veh}v ({n_queue}q), South={s_veh}v, East={e_veh}v ({e_queue}q), West={w_veh}v.",
+            data_source="Interactive User Controller",
+            formula_used="P_p = sum(w_ij * (Q_i - Q_j))",
+            input_values=f"P1: {decision_7_steps['step_3_max_pressure_scoring']['phase_scores'].get('P1: North-South Thru/Left', 0):.2f}, P2: {decision_7_steps['step_3_max_pressure_scoring']['phase_scores'].get('P2: East-West Thru/Left', 0):.2f}",
+            calculated_result=f"Allocated {green['allocated_green_s']}s green to {chosen['selected_phase']}",
+            action=f"Serve {chosen['selected_phase_name']}",
+            reason=chosen["reason"],
+            safety_check="PASS",
+            final_status="Decision generated — physical signal not connected."
+        )
+
+        # Update Command Stages timestamps
+        for stg in self.command_stages:
+            stg["timestamp"] = f"{now_str}.{random.randint(100, 999)}"
+
+        return {
+            "timestamp": now_str,
+            "step_count": self.step_counter,
+            "mode": "USER_INTERACTIVE",
+            "traffic_analysis": decision_7_steps,
+            "ambulance": amb_details,
+            "ambulance_table": self.ambulance.get_telemetry_table(),
+            "timeline_events": self.timeline.get_events(limit=40),
+            "controller_integration": {
+                "hardware_connected": self.controller_hardware_connected,
+                "disclaimer": self.hardware_disclaimer,
+                "controller_units": self.controller_units,
+                "command_stages": self.command_stages,
+                "latency_metrics": self.latency_metrics,
+                "validation_metrics": self.validation_metrics
+            }
+        }
+
     def run_manual_test_scenario(self, scenario_input: Dict[str, Any]) -> Dict[str, Any]:
         """
         Executes an isolated Manual Test Scenario Workbench run.

@@ -61,6 +61,14 @@ class WorkbenchScenarioRequest(BaseModel):
     lanes: Optional[Dict[str, Dict[str, Any]]] = None
 
 
+class RunAnalysisPayload(BaseModel):
+    approaches: Optional[Dict[str, Dict[str, Any]]] = None
+    ambulance_active: Optional[bool] = False
+    ambulance_approach: Optional[str] = "East"
+    ambulance_speed_kmh: Optional[float] = 64.0
+    ambulance_eta_seconds: Optional[float] = 25.0
+
+
 class TrainXGBoostRequest(BaseModel):
     dataset_path: Optional[str] = "data/sample_traffic_pems.csv"
 
@@ -78,33 +86,15 @@ class ControlCommandRequest(BaseModel):
 
 # --- Asynchronous Live Broadcast Loop ---
 async def broadcast_loop():
-    """Asynchronous loop stepping the live pipeline and broadcasting real telemetry via WebSocket."""
+    """Keep websocket alive without background random simulations."""
     global is_broadcast_running
     while is_broadcast_running:
         try:
-            # Advance real-time pipeline step
-            pkt = system_mgr.tick()
-
-            if clients:
-                msg = json.dumps(pkt)
-                disconnected = []
-                for ws in clients:
-                    try:
-                        await ws.send_text(msg)
-                    except Exception:
-                        disconnected.append(ws)
-                for ws in disconnected:
-                    if ws in clients:
-                        clients.remove(ws)
-
-            # Frame rate pacing (~2 Hz / 0.5s step)
-            interval = max(0.2, 0.5 / max(0.5, sim_speed))
-            await asyncio.sleep(interval)
+            await asyncio.sleep(5.0)
         except asyncio.CancelledError:
             break
-        except Exception as e:
-            logger.error(f"Error in broadcast loop: {e}", exc_info=True)
-            await asyncio.sleep(0.5)
+        except Exception:
+            await asyncio.sleep(5.0)
 
 
 @asynccontextmanager
@@ -186,6 +176,21 @@ async def get_traffic_analysis():
             "downstream_pressure": "P_ij = Q_i - Q_j"
         }
     }
+
+
+@app.post("/api/traffic/run_analysis")
+async def run_traffic_analysis(payload: RunAnalysisPayload):
+    data = payload.dict()
+    result = system_mgr.apply_user_inputs_and_evaluate(data)
+    # Broadcast to connected clients
+    if clients:
+        msg = json.dumps(result)
+        for ws in clients:
+            try:
+                await ws.send_text(msg)
+            except Exception:
+                pass
+    return result
 
 
 # 5. Real-Time AI Decision Centre (7 Transparent Steps)

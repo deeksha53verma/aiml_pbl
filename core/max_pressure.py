@@ -174,10 +174,11 @@ class MaxPressureEngine:
 
         # Step 4: Phase Selection (with Emergency Preemption Override check)
         preemption_active = False
-        if ambulance_preemption and ambulance_preemption.get("status") in ["Acknowledged", "Active"]:
+        amb_st = ambulance_preemption.get("priority_status") or ambulance_preemption.get("status") if ambulance_preemption else None
+        if ambulance_preemption and amb_st in ["Acknowledged", "Active"]:
             chosen_phase = "P2" # Corresponds to East-West emergency green corridor
             selection_reason = (
-                f"Emergency Vehicle Preemption active: Verified ambulance {ambulance_preemption.get('vehicle_id', 'AMB-73')} "
+                f"Emergency Vehicle Preemption active: Verified ambulance {ambulance_preemption.get('unit_id', 'AMB-73')} "
                 f"approaching on East-West corridor (ETA: {ambulance_preemption.get('eta_seconds', 48.2)}s). "
                 "Immediate green wave coordinated across corridor."
             )
