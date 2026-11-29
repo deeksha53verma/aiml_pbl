@@ -48,22 +48,22 @@ def generate_routes_xml(demand_level: str = "medium"):
     <route id="r_turn_E_to_S" edges="right1B1 B1B0 B0bottom1"/>
     <route id="r_turn_N_to_W" edges="top1B1 B1A1 A1left1"/>
 
-    <!-- Baseline Periodic Flows (3600 seconds) -->
-    <flow id="flow_WE_s" route="r_W_to_E_south" type="passenger" begin="0" end="3600" period="{period:.2f}"/>
-    <flow id="flow_EW_s" route="r_E_to_W_south" type="passenger" begin="0" end="3600" period="{period:.2f}"/>
-    <flow id="flow_WE_n" route="r_W_to_E_north" type="passenger" begin="0" end="3600" period="{period:.2f}"/>
-    <flow id="flow_EW_n" route="r_E_to_W_north" type="passenger" begin="0" end="3600" period="{period:.2f}"/>
+    <!-- Baseline Periodic Flows across both Lane 0 (Right) and Lane 1 (Left) -->
+    <flow id="flow_WE_s" route="r_W_to_E_south" type="passenger" begin="0" end="3600" period="{period:.2f}" departLane="random" departSpeed="max"/>
+    <flow id="flow_EW_s" route="r_E_to_W_south" type="passenger" begin="0" end="3600" period="{period:.2f}" departLane="random" departSpeed="max"/>
+    <flow id="flow_WE_n" route="r_W_to_E_north" type="passenger" begin="0" end="3600" period="{period:.2f}" departLane="random" departSpeed="max"/>
+    <flow id="flow_EW_n" route="r_E_to_W_north" type="passenger" begin="0" end="3600" period="{period:.2f}" departLane="random" departSpeed="max"/>
 
-    <flow id="flow_SN_w" route="r_S_to_N_west" type="passenger" begin="0" end="3600" period="{period:.2f}"/>
-    <flow id="flow_NS_w" route="r_N_to_S_west" type="passenger" begin="0" end="3600" period="{period:.2f}"/>
-    <flow id="flow_SN_e" route="r_S_to_N_east" type="passenger" begin="0" end="3600" period="{period:.2f}"/>
-    <flow id="flow_NS_e" route="r_N_to_S_east" type="passenger" begin="0" end="3600" period="{period:.2f}"/>
+    <flow id="flow_SN_w" route="r_S_to_N_west" type="passenger" begin="0" end="3600" period="{period:.2f}" departLane="random" departSpeed="max"/>
+    <flow id="flow_NS_w" route="r_N_to_S_west" type="passenger" begin="0" end="3600" period="{period:.2f}" departLane="random" departSpeed="max"/>
+    <flow id="flow_SN_e" route="r_S_to_N_east" type="passenger" begin="0" end="3600" period="{period:.2f}" departLane="random" departSpeed="max"/>
+    <flow id="flow_NS_e" route="r_N_to_S_east" type="passenger" begin="0" end="3600" period="{period:.2f}" departLane="random" departSpeed="max"/>
 
-    <!-- Turning flows (lighter) -->
-    <flow id="flow_turn_1" route="r_turn_W_to_N" type="passenger_fast" begin="10" end="3600" period="{period*2.5:.2f}"/>
-    <flow id="flow_turn_2" route="r_turn_S_to_E" type="passenger_fast" begin="15" end="3600" period="{period*2.5:.2f}"/>
-    <flow id="flow_turn_3" route="r_turn_E_to_S" type="passenger_fast" begin="20" end="3600" period="{period*2.5:.2f}"/>
-    <flow id="flow_turn_4" route="r_turn_N_to_W" type="passenger_fast" begin="25" end="3600" period="{period*2.5:.2f}"/>
+    <!-- Turning flows using dedicated Left/Right turning lanes -->
+    <flow id="flow_turn_1" route="r_turn_W_to_N" type="passenger_fast" begin="10" end="3600" period="{period*2.5:.2f}" departLane="1" departSpeed="max"/>
+    <flow id="flow_turn_2" route="r_turn_S_to_E" type="passenger_fast" begin="15" end="3600" period="{period*2.5:.2f}" departLane="0" departSpeed="max"/>
+    <flow id="flow_turn_3" route="r_turn_E_to_S" type="passenger_fast" begin="20" end="3600" period="{period*2.5:.2f}" departLane="1" departSpeed="max"/>
+    <flow id="flow_turn_4" route="r_turn_N_to_W" type="passenger_fast" begin="25" end="3600" period="{period*2.5:.2f}" departLane="0" departSpeed="max"/>
 </routes>
 """
     route_file = os.path.join(SUMO_DIR, "routes.rou.xml")

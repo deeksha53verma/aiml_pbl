@@ -668,6 +668,25 @@ body.control-room-theme {
   color: #FFFFFF;
 }
 
+.floating-hud .hud-lane-badges {
+  display: flex;
+  gap: 5px;
+  margin-top: 3px;
+}
+
+.floating-hud .lane-tag {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+  padding: 1px 4px;
+  font-size: 9px;
+  color: #94A3B8;
+}
+
+.floating-hud .lane-tag strong {
+  color: #38BDF8;
+}
+
 /* Positioning the 4 HUDs */
 .hud-north {
   top: 12px;

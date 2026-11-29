@@ -73,32 +73,32 @@ class SUMOEngine:
         self.intersection_ids = ["A0", "B0", "A1", "B1"]
         self.selected_intersection = "A0"
         
-        # Approach lane mappings per intersection
-        # Direction: incoming lane, downstream exit lane, lane length (meters)
+        # Approach lane mappings per intersection (Dual-Lane Configuration: Lane 0 = Right, Lane 1 = Left)
+        # Direction: incoming dual lanes, downstream dual exit lanes, lane length (meters), number of lanes
         self.approach_lanes = {
             "A0": {
-                "N": {"in": "A1A0_0", "down": "A0bottom0_0", "len": 184.8},
-                "S": {"in": "bottom0A0_0", "down": "A0A1_0", "len": 134.8},
-                "E": {"in": "B0A0_0", "down": "A0left0_0", "len": 184.8},
-                "W": {"in": "left0A0_0", "down": "A0B0_0", "len": 134.8}
+                "N": {"in_lanes": ["A1A0_0", "A1A0_1"], "down_lanes": ["A0bottom0_0", "A0bottom0_1"], "len": 179.2, "num_lanes": 2, "in": "A1A0_0", "down": "A0bottom0_0"},
+                "S": {"in_lanes": ["bottom0A0_0", "bottom0A0_1"], "down_lanes": ["A0A1_0", "A0A1_1"], "len": 139.6, "num_lanes": 2, "in": "bottom0A0_0", "down": "A0A1_0"},
+                "E": {"in_lanes": ["B0A0_0", "B0A0_1"], "down_lanes": ["A0left0_0", "A0left0_1"], "len": 179.2, "num_lanes": 2, "in": "B0A0_0", "down": "A0left0_0"},
+                "W": {"in_lanes": ["left0A0_0", "left0A0_1"], "down_lanes": ["A0B0_0", "A0B0_1"], "len": 139.6, "num_lanes": 2, "in": "left0A0_0", "down": "A0B0_0"}
             },
             "B0": {
-                "N": {"in": "B1B0_0", "down": "B0bottom1_0", "len": 184.8},
-                "S": {"in": "bottom1B0_0", "down": "B0B1_0", "len": 134.8},
-                "E": {"in": "right0B0_0", "down": "B0A0_0", "len": 134.8},
-                "W": {"in": "A0B0_0", "down": "B0right0_0", "len": 184.8}
+                "N": {"in_lanes": ["B1B0_0", "B1B0_1"], "down_lanes": ["B0bottom1_0", "B0bottom1_1"], "len": 179.2, "num_lanes": 2, "in": "B1B0_0", "down": "B0bottom1_0"},
+                "S": {"in_lanes": ["bottom1B0_0", "bottom1B0_1"], "down_lanes": ["B0B1_0", "B0B1_1"], "len": 139.6, "num_lanes": 2, "in": "bottom1B0_0", "down": "B0B1_0"},
+                "E": {"in_lanes": ["right0B0_0", "right0B0_1"], "down_lanes": ["B0A0_0", "B0A0_1"], "len": 139.6, "num_lanes": 2, "in": "right0B0_0", "down": "B0A0_0"},
+                "W": {"in_lanes": ["A0B0_0", "A0B0_1"], "down_lanes": ["B0right0_0", "B0right0_1"], "len": 179.2, "num_lanes": 2, "in": "A0B0_0", "down": "B0right0_0"}
             },
             "A1": {
-                "N": {"in": "top0A1_0", "down": "A1A0_0", "len": 134.8},
-                "S": {"in": "A0A1_0", "down": "A1top0_0", "len": 184.8},
-                "E": {"in": "B1A1_0", "down": "A1left1_0", "len": 184.8},
-                "W": {"in": "left1A1_0", "down": "A1B1_0", "len": 134.8}
+                "N": {"in_lanes": ["top0A1_0", "top0A1_1"], "down_lanes": ["A1A0_0", "A1A0_1"], "len": 139.6, "num_lanes": 2, "in": "top0A1_0", "down": "A1A0_0"},
+                "S": {"in_lanes": ["A0A1_0", "A0A1_1"], "down_lanes": ["A1top0_0", "A1top0_1"], "len": 179.2, "num_lanes": 2, "in": "A0A1_0", "down": "A1top0_0"},
+                "E": {"in_lanes": ["B1A1_0", "B1A1_1"], "down_lanes": ["A1left1_0", "A1left1_1"], "len": 179.2, "num_lanes": 2, "in": "B1A1_0", "down": "A1left1_0"},
+                "W": {"in_lanes": ["left1A1_0", "left1A1_1"], "down_lanes": ["A1B1_0", "A1B1_1"], "len": 139.6, "num_lanes": 2, "in": "left1A1_0", "down": "A1B1_0"}
             },
             "B1": {
-                "N": {"in": "top1B1_0", "down": "B1B0_0", "len": 134.8},
-                "S": {"in": "B0B1_0", "down": "B1top1_0", "len": 184.8},
-                "E": {"in": "right1B1_0", "down": "B1A1_0", "len": 134.8},
-                "W": {"in": "A1B1_0", "down": "B1right1_0", "len": 184.8}
+                "N": {"in_lanes": ["top1B1_0", "top1B1_1"], "down_lanes": ["B1B0_0", "B1B0_1"], "len": 139.6, "num_lanes": 2, "in": "top1B1_0", "down": "B1B0_0"},
+                "S": {"in_lanes": ["B0B1_0", "B0B1_1"], "down_lanes": ["B1top1_0", "B1top1_1"], "len": 179.2, "num_lanes": 2, "in": "B0B1_0", "down": "B1top1_0"},
+                "E": {"in_lanes": ["right1B1_0", "right1B1_1"], "down_lanes": ["B1A1_0", "B1A1_1"], "len": 139.6, "num_lanes": 2, "in": "right1B1_0", "down": "B1A1_0"},
+                "W": {"in_lanes": ["A1B1_0", "A1B1_1"], "down_lanes": ["B1right1_0", "B1right1_1"], "len": 179.2, "num_lanes": 2, "in": "A1B1_0", "down": "B1right1_0"}
             }
         }
         
@@ -427,64 +427,122 @@ class SUMOEngine:
             ew_pressure = 0.0
 
             for dir_key, info in lanes.items():
-                in_lane = info["in"]
-                down_lane = info["down"]
+                in_lanes = info.get("in_lanes", [info["in"]])
+                down_lanes = info.get("down_lanes", [info["down"]])
                 lane_len = info["len"]
+                num_lanes = info.get("num_lanes", len(in_lanes))
 
-                # Read actual TraCI measurements
-                num_veh = self.traci.lane.getLastStepVehicleNumber(in_lane)
-                halt_veh = self.traci.lane.getLastStepHaltingNumber(in_lane)
-                occ = self.traci.lane.getLastStepOccupancy(in_lane) # 0.0 to 1.0
-                spd = self.traci.lane.getLastStepMeanSpeed(in_lane) # m/s
-                wait = self.traci.lane.getWaitingTime(in_lane)     # seconds
-                veh_ids = list(self.traci.lane.getLastStepVehicleIDs(in_lane))
+                total_veh = 0
+                total_halt = 0
+                total_occ = 0.0
+                total_spd = []
+                total_wait = 0.0
+                all_veh_ids = []
+                lane_breakdown = {}
 
-                # Downstream lane telemetry
-                down_halt = self.traci.lane.getLastStepHaltingNumber(down_lane)
-                down_occ = self.traci.lane.getLastStepOccupancy(down_lane)
+                for idx, lane in enumerate(in_lanes):
+                    try:
+                        lane_v = self.traci.lane.getLastStepVehicleNumber(lane)
+                        lane_h = self.traci.lane.getLastStepHaltingNumber(lane)
+                        lane_o = self.traci.lane.getLastStepOccupancy(lane)
+                        lane_s = self.traci.lane.getLastStepMeanSpeed(lane)
+                        lane_w = self.traci.lane.getWaitingTime(lane)
+                        v_ids = list(self.traci.lane.getLastStepVehicleIDs(lane))
+                    except Exception:
+                        lane_v, lane_h, lane_o, lane_s, lane_w, v_ids = 0, 0, 0.0, 0.0, 0.0, []
+
+                    total_veh += lane_v
+                    total_halt += lane_h
+                    total_occ += lane_o
+                    if lane_s >= 0:
+                        total_spd.append(lane_s)
+                    total_wait += lane_w
+                    all_veh_ids.extend(v_ids)
+
+                    lane_name = "right_lane" if idx == 0 else "left_lane"
+                    lane_breakdown[lane_name] = {
+                        "lane_id": lane,
+                        "lane_index": idx,
+                        "vehicles": lane_v,
+                        "queue": lane_h,
+                        "occupancy": round(lane_o, 3),
+                        "speed_ms": round(lane_s, 2),
+                        "speed_kmh": round(lane_s * 3.6, 1)
+                    }
+
+                avg_occ = total_occ / len(in_lanes) if in_lanes else 0.0
+                avg_spd = sum(total_spd) / len(total_spd) if total_spd else 0.0
+
+                # Downstream lane telemetry across dual downstream lanes
+                down_halts = []
+                down_occs = []
+                for dl in down_lanes:
+                    try:
+                        down_halts.append(self.traci.lane.getLastStepHaltingNumber(dl))
+                        down_occs.append(self.traci.lane.getLastStepOccupancy(dl))
+                    except Exception:
+                        down_halts.append(0)
+                        down_occs.append(0.0)
+
+                down_halt = sum(down_halts)
+                down_occ = sum(down_occs) / len(down_occs) if down_occs else 0.0
                 down_capacity_pct = max(0.0, min(100.0, (1.0 - down_occ) * 100.0))
 
+                # Exact dual-lane capacity calculation (7.5m storage requirement per vehicle)
+                total_corridor_len = lane_len * num_lanes
+                max_capacity_veh = max(1, round(total_corridor_len / 7.5))
+                available_capacity_veh = max(0, max_capacity_veh - total_veh)
+                capacity_utilization_pct = min(100.0, round((total_veh / max_capacity_veh) * 100.0, 1))
+
                 # Exact formula calculations
-                # 1. Density: D_i = N_i / L_i
-                density = num_veh / lane_len if lane_len > 0 else 0.0
+                # 1. Density: D_i = N_i / L_total
+                density = total_veh / total_corridor_len if total_corridor_len > 0 else 0.0
                 # 2. Pressure: P_i = Q_i - Q_downstream
-                pressure = float(halt_veh - down_halt)
+                pressure = float(total_halt - down_halt)
 
                 if dir_key in ["N", "S"]:
-                    ns_queue += halt_veh
+                    ns_queue += total_halt
                     ns_pressure += max(0.0, pressure)
                 else:
-                    ew_queue += halt_veh
+                    ew_queue += total_halt
                     ew_pressure += max(0.0, pressure)
 
-                total_waiting_vehicles += halt_veh
-                total_queue_sum += halt_veh
-                if spd >= 0:
-                    all_speeds.append(spd)
+                total_waiting_vehicles += total_halt
+                total_queue_sum += total_halt
+                if avg_spd >= 0:
+                    all_speeds.append(avg_spd)
 
-                # Check spillback condition: downstream occupancy > 85% and halting > 4
-                is_spillback = down_occ > 0.85 and down_halt >= 4
+                # Check spillback condition
+                is_spillback = down_occ > 0.85 and down_halt >= (4 * num_lanes)
                 if is_spillback:
                     self.total_spillback_events += 1
 
                 approaches[dir_key] = {
-                    "lane_id": in_lane,
-                    "downstream_lane_id": down_lane,
-                    "length_m": lane_len,
-                    "vehicle_count": num_veh,
-                    "queue_length": halt_veh,
-                    "occupancy": round(occ, 3),
-                    "mean_speed_ms": round(spd, 2),
-                    "mean_speed_kmh": round(spd * 3.6, 1),
-                    "waiting_time_s": round(wait, 1),
-                    "vehicle_ids": veh_ids,
+                    "lane_id": in_lanes[0],
+                    "in_lanes": in_lanes,
+                    "downstream_lane_id": down_lanes[0],
+                    "downstream_lanes": down_lanes,
+                    "length_m": round(lane_len, 1),
+                    "total_length_m": round(total_corridor_len, 1),
+                    "num_lanes": num_lanes,
+                    "vehicle_count": total_veh,
+                    "queue_length": total_halt,
+                    "occupancy": round(avg_occ, 3),
+                    "mean_speed_ms": round(avg_spd, 2),
+                    "mean_speed_kmh": round(avg_spd * 3.6, 1),
+                    "waiting_time_s": round(total_wait, 1),
+                    "vehicle_ids": all_veh_ids,
                     "downstream_queue": down_halt,
                     "downstream_occupancy": round(down_occ, 3),
                     "downstream_capacity_pct": round(down_capacity_pct, 1),
+                    "total_capacity_veh": max_capacity_veh,
+                    "available_capacity_veh": available_capacity_veh,
+                    "capacity_utilization_pct": capacity_utilization_pct,
                     "density_veh_m": round(density, 4),
                     "density_veh_km": round(density * 1000.0, 1),
                     "pressure": round(pressure, 2),
-                    "spillback_active": is_spillback
+                    "spillback_active": is_spillback,
+                    "lanes": lane_breakdown
                 }
 
             # Traffic Light State and 3-Aspect Timers
@@ -933,7 +991,10 @@ class SUMOEngine:
                 v_type = self.traci.vehicle.getTypeID(v_id)
                 road_id = self.traci.vehicle.getRoadID(v_id)
                 lane_id = self.traci.vehicle.getLaneID(v_id)
+                lane_idx = self.traci.vehicle.getLaneIndex(v_id)
                 pos_on_lane = self.traci.vehicle.getLanePosition(v_id)
+                lane_len = self.traci.lane.getLength(lane_id) if lane_id else 150.0
+                dist_to_stop = max(0.0, lane_len - pos_on_lane)
                 is_amb = (v_type == "ambulance" or v_id == "amb_01")
                 # Deterministic vehicle color based on ID hash
                 v_color = "#EF4444" if is_amb else palette[abs(hash(v_id)) % len(palette)]
@@ -946,7 +1007,9 @@ class SUMOEngine:
                     "angle": round(angle, 1),
                     "road_id": road_id,
                     "lane_id": lane_id,
+                    "lane_index": lane_idx,
                     "lane_pos": round(pos_on_lane, 1),
+                    "dist_to_stop": round(dist_to_stop, 1),
                     "color": v_color,
                     "is_ambulance": is_amb
                 })

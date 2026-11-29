@@ -323,7 +323,7 @@ function dispatchAmbulance() {
     });
 }
 
-// ================= 5. FLOATING HUDS WITH 3-COLOR TIMERS =================
+// ================= 5. FLOATING HUDS WITH 3-COLOR TIMERS & CAPACITY =================
 function updateFloatingHUDs(appr, tl) {
   const nsState = tl?.ns_signal_state || (tl?.current_phase_index === 0 ? 'green' : (tl?.current_phase_index === 1 ? 'yellow' : 'red'));
   const nsTimer = Math.max(1, Math.ceil(tl?.ns_timer || (tl?.remaining_green > 0 ? tl.remaining_green : 25)));
@@ -335,16 +335,25 @@ function updateFloatingHUDs(appr, tl) {
     if (!data) return;
     const vEl = document.getElementById(`hud-veh-${prefix}`);
     const qEl = document.getElementById(`hud-q-${prefix}`);
-    const dEl = document.getElementById(`hud-d-${prefix}`);
+    const capEl = document.getElementById(`hud-cap-${prefix}`);
+    const laneLEl = document.getElementById(`hud-lane-l-${prefix}`);
+    const laneREl = document.getElementById(`hud-lane-r-${prefix}`);
     const dot = document.getElementById(`hud-dot-${prefix}`);
     const sigBadge = document.getElementById(`hud-sig-${prefix}`);
 
     const q = data.queue_length || 0;
-    const dPct = Math.min(100, Math.round(data.density_veh_km * 1.5));
+    const dPct = data.capacity_utilization_pct || Math.min(100, Math.round(data.density_veh_km * 1.5));
+    const capMax = data.total_capacity_veh || 48;
 
     if (vEl) vEl.textContent = data.vehicle_count;
     if (qEl) qEl.textContent = q;
-    if (dEl) dEl.textContent = `${dPct}%`;
+    if (capEl) capEl.textContent = `${capMax} veh (${dPct}%)`;
+
+    // Dual-Lane Left vs Right breakdown
+    const leftCount = data.lanes?.left_lane?.vehicles ?? Math.ceil(data.vehicle_count / 2);
+    const rightCount = data.lanes?.right_lane?.vehicles ?? Math.floor(data.vehicle_count / 2);
+    if (laneLEl) laneLEl.textContent = leftCount;
+    if (laneREl) laneREl.textContent = rightCount;
 
     // Congestion level indicator dot
     if (dot) {
@@ -405,11 +414,12 @@ function updateTrafficCalculations(appr) {
   const east = appr.E;
   if (!east) return;
 
-  // Density Equation
+  // Density Equation across dual lanes
   const densEq = document.getElementById('calc-eq-density');
   if (densEq) {
-    const densVal = (east.vehicle_count / Math.max(1, east.length_m)).toFixed(2);
-    densEq.textContent = `D = N / L = ${east.vehicle_count} / ${Math.round(east.length_m)} = ${densVal}`;
+    const totLen = east.total_length_m || (east.length_m * 2);
+    const densVal = (east.vehicle_count / Math.max(1, totLen)).toFixed(2);
+    densEq.textContent = `D = N / (L * 2) = ${east.vehicle_count} / ${Math.round(totLen)} = ${densVal}`;
   }
 
   // Queue Pressure Equation
@@ -567,14 +577,15 @@ function drawControlRoomCanvas() {
   const h = canvas.height;
   const cx = w / 2;
   const cy = h / 2;
-  const rw = 110; // Road width (accommodating 2 lanes each direction)
+  const rw = 120; // Road width (4 lanes of 30px each: 2 inbound, 2 outbound)
+  const dStop = 90; // Stop line setback distance from center
 
   // 1. City Landscaping / Grass Background
   ctx.fillStyle = '#07121E';
   ctx.fillRect(0, 0, w, h);
 
   // Corner City Blocks with Lawns & Modern Buildings
-  const drawCornerCityBlock = (x, y, bw, bh, quadrant) => {
+  const drawCornerCityBlock = (x, y, bw, bh) => {
     // Rich lawn
     ctx.fillStyle = '#0A231E';
     ctx.fillRect(x, y, bw, bh);
@@ -627,12 +638,12 @@ function drawControlRoomCanvas() {
     });
   };
 
-  drawCornerCityBlock(0, 0, cx - rw / 2, cy - rw / 2, 'NW');
-  drawCornerCityBlock(cx + rw / 2, 0, cx - rw / 2, cy - rw / 2, 'NE');
-  drawCornerCityBlock(0, cy + rw / 2, cx - rw / 2, cy - rw / 2, 'SW');
-  drawCornerCityBlock(cx + rw / 2, cy + rw / 2, cx - rw / 2, cy - rw / 2, 'SE');
+  drawCornerCityBlock(0, 0, cx - rw / 2, cy - rw / 2);
+  drawCornerCityBlock(cx + rw / 2, 0, cx - rw / 2, cy - rw / 2);
+  drawCornerCityBlock(0, cy + rw / 2, cx - rw / 2, cy - rw / 2);
+  drawCornerCityBlock(cx + rw / 2, cy + rw / 2, cx - rw / 2, cy - rw / 2);
 
-  // 2. Realistic Asphalt Roadways
+  // 2. Realistic Asphalt Roadways (120px wide = 4 lanes of 30px)
   ctx.fillStyle = '#141D2D';
   // North-South Corridor
   ctx.fillRect(cx - rw / 2, 0, rw, h);
@@ -649,8 +660,8 @@ function drawControlRoomCanvas() {
   ctx.fillStyle = '#162236';
   ctx.fillRect(cx - rw / 2, cy - rw / 2, rw, rw);
 
-  // 3. Pavement Lane Markings
-  // Double-solid yellow centerline
+  // 3. Pavement Lane Markings (Dual Lanes per Direction)
+  // Double-solid yellow centerline (dividing inbound and outbound traffic)
   ctx.strokeStyle = '#F59E0B';
   ctx.lineWidth = 1.5;
 
@@ -670,73 +681,95 @@ function drawControlRoomCanvas() {
   ctx.moveTo(cx + rw / 2, cy + 2); ctx.lineTo(w, cy + 2);
   ctx.stroke();
 
-  // Dashed White Lane Dividers
-  ctx.strokeStyle = '#94A3B8';
-  ctx.setLineDash([8, 8]);
+  // Dashed White Lane Dividers (Separating Lane 0 Right and Lane 1 Left)
+  ctx.strokeStyle = '#64748B';
+  ctx.setLineDash([6, 6]);
   ctx.lineWidth = 1.5;
 
   ctx.beginPath();
-  // North inbound/outbound sub-dividers
-  ctx.moveTo(cx - rw / 4, 0); ctx.lineTo(cx - rw / 4, cy - rw / 2);
-  ctx.moveTo(cx + rw / 4, 0); ctx.lineTo(cx + rw / 4, cy - rw / 2);
-  // South
-  ctx.moveTo(cx - rw / 4, cy + rw / 2); ctx.lineTo(cx - rw / 4, h);
-  ctx.moveTo(cx + rw / 4, cy + rw / 2); ctx.lineTo(cx + rw / 4, h);
-  // West
-  ctx.moveTo(0, cy - rw / 4); ctx.lineTo(cx - rw / 2, cy - rw / 4);
-  ctx.moveTo(0, cy + rw / 4); ctx.lineTo(cx - rw / 2, cy + rw / 4);
-  // East
-  ctx.moveTo(cx + rw / 2, cy - rw / 4); ctx.lineTo(w, cy - rw / 4);
-  ctx.moveTo(cx + rw / 2, cy + rw / 4); ctx.lineTo(w, cy + rw / 4);
+  // North Inbound divider (x = cx - 30) & Outbound divider (x = cx + 30)
+  ctx.moveTo(cx - 30, 0); ctx.lineTo(cx - 30, cy - dStop);
+  ctx.moveTo(cx + 30, 0); ctx.lineTo(cx + 30, cy - rw / 2);
+  // South Inbound divider (x = cx + 30) & Outbound divider (x = cx - 30)
+  ctx.moveTo(cx + 30, cy + dStop); ctx.lineTo(cx + 30, h);
+  ctx.moveTo(cx - 30, cy + rw / 2); ctx.lineTo(cx - 30, h);
+  // West Inbound divider (y = cy + 30) & Outbound divider (y = cy - 30)
+  ctx.moveTo(0, cy + 30); ctx.lineTo(cx - dStop, cy + 30);
+  ctx.moveTo(0, cy - 30); ctx.lineTo(cx - rw / 2, cy - 30);
+  // East Inbound divider (y = cy - 30) & Outbound divider (y = cy + 30)
+  ctx.moveTo(cx + dStop, cy - 30); ctx.lineTo(w, cy - 30);
+  ctx.moveTo(cx + rw / 2, cy + 30); ctx.lineTo(w, cy + 30);
   ctx.stroke();
 
   ctx.setLineDash([]); // Reset dash
 
-  // 4. Solid White Stop Lines
+  // 4. Painted Road Pavement Arrows (Left Turn + Through in Lane 1, Right Turn + Through in Lane 0)
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  // North Approach (traffic moving South)
+  ctx.fillText('↰ ↑', cx - 15, cy - dStop - 25);
+  ctx.fillText('↑ ↱', cx - 45, cy - dStop - 25);
+
+  // South Approach (traffic moving North)
+  ctx.fillText('↰ ↑', cx + 15, cy + dStop + 25);
+  ctx.fillText('↑ ↱', cx + 45, cy + dStop + 25);
+
+  // West Approach (traffic moving East)
+  ctx.fillText('↰ ↑', cx - dStop - 25, cy + 15);
+  ctx.fillText('↑ ↱', cx - dStop - 25, cy + 45);
+
+  // East Approach (traffic moving West)
+  ctx.fillText('↰ ↑', cx + dStop + 25, cy - 15);
+  ctx.fillText('↑ ↱', cx + dStop + 25, cy - 45);
+
+  // 5. Solid White Stop Lines Set Far Back from Main Center (dStop = 90px from center)
   ctx.strokeStyle = '#FFFFFF';
   ctx.lineWidth = 3.5;
 
-  // North Stop Line (Southbound Inbound: right side of centerline)
+  // North Stop Line (across both inbound lanes: x from cx - 60 to cx)
   ctx.beginPath();
-  ctx.moveTo(cx - rw / 2, cy - rw / 2);
-  ctx.lineTo(cx, cy - rw / 2);
+  ctx.moveTo(cx - rw / 2, cy - dStop);
+  ctx.lineTo(cx, cy - dStop);
   ctx.stroke();
 
-  // South Stop Line (Northbound Inbound: left side from bottom)
+  // South Stop Line (across both inbound lanes: x from cx to cx + 60)
   ctx.beginPath();
-  ctx.moveTo(cx, cy + rw / 2);
-  ctx.lineTo(cx + rw / 2, cy + rw / 2);
+  ctx.moveTo(cx, cy + dStop);
+  ctx.lineTo(cx + rw / 2, cy + dStop);
   ctx.stroke();
 
-  // West Stop Line (Eastbound Inbound: bottom half of road)
+  // West Stop Line (across both inbound lanes: y from cy to cy + 60)
   ctx.beginPath();
-  ctx.moveTo(cx - rw / 2, cy);
-  ctx.lineTo(cx - rw / 2, cy + rw / 2);
+  ctx.moveTo(cx - dStop, cy);
+  ctx.lineTo(cx - dStop, cy + rw / 2);
   ctx.stroke();
 
-  // East Stop Line (Westbound Inbound: top half of road)
+  // East Stop Line (across both inbound lanes: y from cy - 60 to cy)
   ctx.beginPath();
-  ctx.moveTo(cx + rw / 2, cy - rw / 2);
-  ctx.lineTo(cx + rw / 2, cy);
+  ctx.moveTo(cx + dStop, cy - rw / 2);
+  ctx.lineTo(cx + dStop, cy);
   ctx.stroke();
 
-  // 5. Zebra Pedestrian Crosswalks
+  // 6. Zebra Pedestrian Crosswalks (between intersection opening and stop line)
   ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
   const drawZebra = (sx, sy, count, isHoriz) => {
     for (let i = 0; i < count; i++) {
       if (isHoriz) {
-        ctx.fillRect(sx + i * 14, sy, 8, 7);
+        ctx.fillRect(sx + i * 14, sy, 8, 14);
       } else {
-        ctx.fillRect(sx, sy + i * 14, 7, 8);
+        ctx.fillRect(sx, sy + i * 14, 14, 8);
       }
     }
   };
-  drawZebra(cx - rw / 2 + 4, cy - rw / 2 - 11, 7, true);   // North
-  drawZebra(cx - rw / 2 + 4, cy + rw / 2 + 4, 7, true);    // South
-  drawZebra(cx - rw / 2 - 11, cy - rw / 2 + 4, 7, false);  // West
-  drawZebra(cx + rw / 2 + 4, cy - rw / 2 + 4, 7, false);   // East
+  drawZebra(cx - rw / 2 + 3, cy - dStop + 6, 8, true);   // North (y: -84 to -70)
+  drawZebra(cx - rw / 2 + 3, cy + rw / 2 + 4, 8, true);  // South (y: +64 to +78)
+  drawZebra(cx - dStop + 6, cy - rw / 2 + 3, 8, false);  // West  (x: -84 to -70)
+  drawZebra(cx + rw / 2 + 4, cy - rw / 2 + 3, 8, false); // East  (x: +64 to +78)
 
-  // 6. Signal States & Timers for Both Corridors
+  // 7. Signal States & Timers for Both Corridors
   let nsState = 'green';
   let nsTimer = 25;
   let ewState = 'red';
@@ -752,22 +785,21 @@ function drawControlRoomCanvas() {
     }
   }
 
-  // 7. Physical 3-Aspect Traffic Lights with Digital Timers on EACH Approach
-  drawApproachTrafficLights(cx, cy, rw, nsState, nsTimer, ewState, ewTimer);
+  // 8. Physical 3-Aspect Traffic Lights Mounted at the Set-Back Stop Lines
+  drawApproachTrafficLights(cx, cy, rw, dStop, nsState, nsTimer, ewState, ewTimer);
 
-  // 8. Center Green-Wave Aura Beacon
+  // 9. Center Green-Wave Aura Beacon (Free and clear of halted cars)
   drawCenterSignalBeacon(cx, cy, nsState, ewState);
 
-  // 9. Realistic Vehicles (Filtered to Intersection A0)
+  // 10. Realistic Dual-Lane Vehicles (Filtered to Intersection A0 with Anti-Overlap)
   if (lastTelemetry && lastTelemetry.vehicles) {
-    drawVehicles(cx, cy);
+    drawVehicles(cx, cy, dStop);
   }
 }
 
-// Draw authentic 3-color traffic light housings with countdown timers on every lane
-function drawApproachTrafficLights(cx, cy, rw, nsState, nsTimer, ewState, ewTimer) {
-  // Helper to draw a vertical 3-color traffic light fixture + countdown badge
-  const drawLightFixture = (x, y, state, timer, orientation = 'vertical') => {
+// Draw authentic 3-color traffic light housings with countdown timers on every approach
+function drawApproachTrafficLights(cx, cy, rw, dStop, nsState, nsTimer, ewState, ewTimer) {
+  const drawLightFixture = (x, y, state, timer) => {
     ctx.save();
     ctx.translate(x, y);
 
@@ -835,17 +867,17 @@ function drawApproachTrafficLights(cx, cy, rw, nsState, nsTimer, ewState, ewTime
     ctx.restore();
   };
 
-  // 1. North Approach Light (Incoming Southbound traffic, placed at North stopline)
-  drawLightFixture(cx - rw / 2 - 16, cy - rw / 2 - 14, nsState, nsTimer);
+  // 1. North Approach Light (placed at North Stop Line)
+  drawLightFixture(cx - rw / 2 - 16, cy - dStop, nsState, nsTimer);
 
-  // 2. South Approach Light (Incoming Northbound traffic, placed at South stopline)
-  drawLightFixture(cx + rw / 2 + 16, cy + rw / 2 + 14, nsState, nsTimer);
+  // 2. South Approach Light (placed at South Stop Line)
+  drawLightFixture(cx + rw / 2 + 16, cy + dStop, nsState, nsTimer);
 
-  // 3. West Approach Light (Incoming Eastbound traffic, placed at West stopline)
-  drawLightFixture(cx - rw / 2 - 14, cy + rw / 2 + 16, ewState, ewTimer);
+  // 3. West Approach Light (placed at West Stop Line)
+  drawLightFixture(cx - dStop, cy + rw / 2 + 16, ewState, ewTimer);
 
-  // 4. East Approach Light (Incoming Westbound traffic, placed at East stopline)
-  drawLightFixture(cx + rw / 2 + 14, cy - rw / 2 - 16, ewState, ewTimer);
+  // 4. East Approach Light (placed at East Stop Line)
+  drawLightFixture(cx + dStop, cy - rw / 2 - 16, ewState, ewTimer);
 }
 
 // Center Green-Wave Aura Beacon
@@ -877,106 +909,225 @@ function drawCenterSignalBeacon(cx, cy, nsState, ewState) {
   ctx.shadowBlur = 0;
 }
 
-// 9. Realistic Vehicles (Strictly Filtered to Intersection A0)
-function drawVehicles(cx, cy) {
+// 10. Realistic Dual-Lane Vehicle Rendering with Anti-Overlap
+function drawVehicles(cx, cy, dStop) {
   const vehs = lastTelemetry.vehicles;
   if (!vehs || !vehs.length) return;
 
-  const origin = { x: 150, y: 150 };
-  const scale = 1.35;
+  const carW = 16;
+  const carL = 24;
 
-  // Allowed approach/exit edges for Intersection A0
+  // Filter vehicles relevant to Intersection A0 corridor
   const allowedEdges = [
     'left0A0', 'bottom0A0', 'A1A0', 'B0A0',
     'A0B0', 'A0A1', 'A0bottom0', 'A0left0'
   ];
 
+  // Group vehicles by their approach lane to enforce strict anti-overlap spacing
+  const laneQueues = {};
+
+  const mappedVehicles = [];
+
   vehs.forEach(v => {
-    // 1. FILTER: Ignore vehicles belonging to far-away corridor junctions (e.g. B0, B1)
-    const isRelevantRoad = v.road_id && (allowedEdges.some(e => v.road_id.startsWith(e)) || v.road_id.includes('A0'));
-    const distFromCenter = Math.hypot(v.x - origin.x, v.y - origin.y);
-    if (!isRelevantRoad && distFromCenter > 90) {
-      return; // Skip vehicles from other junctions
+    const road = v.road_id || '';
+    const isRelevant = allowedEdges.some(e => road.startsWith(e)) || road.startsWith(':A0_');
+    if (!isRelevant) return;
+
+    const laneIdx = (v.lane_index !== undefined) ? v.lane_index : (v.lane_id?.endsWith('_1') ? 1 : 0);
+    const laneOffset = (laneIdx === 1) ? 15 : 45; // Lane 1 (Left): 15px from center, Lane 0 (Right): 45px from center
+    const isStopped = (v.speed < 1.0);
+    const rawDistStop = (v.dist_to_stop !== undefined) ? v.dist_to_stop : 25.0;
+
+    let targetX = cx;
+    let targetY = cy;
+    let headingAngle = v.angle || 0;
+    let groupKey = null;
+
+    if (road === 'A1A0' || v.lane_id?.startsWith('A1A0')) {
+      // North Approach: traveling South (angle: 180)
+      groupKey = `N_${laneIdx}`;
+      targetX = cx - laneOffset;
+      headingAngle = 180;
+    } else if (road === 'bottom0A0' || v.lane_id?.startsWith('bottom0A0')) {
+      // South Approach: traveling North (angle: 0)
+      groupKey = `S_${laneIdx}`;
+      targetX = cx + laneOffset;
+      headingAngle = 0;
+    } else if (road === 'left0A0' || v.lane_id?.startsWith('left0A0')) {
+      // West Approach: traveling East (angle: 90)
+      groupKey = `W_${laneIdx}`;
+      targetY = cy + laneOffset;
+      headingAngle = 90;
+    } else if (road === 'B0A0' || v.lane_id?.startsWith('B0A0')) {
+      // East Approach: traveling West (angle: 270)
+      groupKey = `E_${laneIdx}`;
+      targetY = cy - laneOffset;
+      headingAngle = 270;
+    } else if (road === 'A0bottom0' || v.lane_id?.startsWith('A0bottom0')) {
+      // Outbound South
+      targetX = cx - laneOffset;
+      targetY = (cy + dStop) + (v.lane_pos || 10) * 2.8;
+      headingAngle = 180;
+    } else if (road === 'A0A1' || v.lane_id?.startsWith('A0A1')) {
+      // Outbound North
+      targetX = cx + laneOffset;
+      targetY = (cy - dStop) - (v.lane_pos || 10) * 2.8;
+      headingAngle = 0;
+    } else if (road === 'A0B0' || v.lane_id?.startsWith('A0B0')) {
+      // Outbound East
+      targetX = (cx + dStop) + (v.lane_pos || 10) * 2.8;
+      targetY = cy + laneOffset;
+      headingAngle = 90;
+    } else if (road === 'A0left0' || v.lane_id?.startsWith('A0left0')) {
+      // Outbound West
+      targetX = (cx - dStop) - (v.lane_pos || 10) * 2.8;
+      targetY = cy - laneOffset;
+      headingAngle = 270;
+    } else if (road.startsWith(':A0_')) {
+      // Actively traversing inside intersection
+      const relX = (v.x - 150.0) * 5.2;
+      const relY = -(v.y - 150.0) * 5.2;
+      targetX = cx + relX;
+      targetY = cy + relY;
+      headingAngle = v.angle || 0;
+    } else {
+      return;
     }
 
-    const rx = (v.x - origin.x) * scale;
-    const ry = -(v.y - origin.y) * scale; // Invert y for canvas
+    const item = {
+      v,
+      groupKey,
+      rawDistStop,
+      isStopped,
+      targetX,
+      targetY,
+      headingAngle,
+      laneOffset
+    };
 
-    const sx = cx + rx;
-    const sy = cy + ry;
+    if (groupKey) {
+      if (!laneQueues[groupKey]) laneQueues[groupKey] = [];
+      laneQueues[groupKey].push(item);
+    } else {
+      mappedVehicles.push(item);
+    }
+  });
 
-    // Viewport bounds check
-    if (sx >= -20 && sx <= canvas.width + 20 && sy >= -20 && sy <= canvas.height + 20) {
-      ctx.save();
-      ctx.translate(sx, sy);
-      ctx.rotate((v.angle * Math.PI) / 180);
+  // Enforce strict queue order, buffer away from center, and anti-overlap spacing (min 28px per vehicle)
+  Object.keys(laneQueues).forEach(key => {
+    const queue = laneQueues[key];
+    // Sort ascending by distance to stop line (closest vehicle to stop line first)
+    queue.sort((a, b) => a.rawDistStop - b.rawDistStop);
 
-      const carW = 14;
-      const carL = 26;
+    // Stop line is at dStop = 90px from center.
+    // The first waiting vehicle stops at bufferOffset = 105px (safely behind stop line and far from center circle!)
+    const minBuffer = dStop + 15; // 105px
+    let prevDistance = minBuffer;
 
-      // Drop shadow beneath chassis
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
-      ctx.fillRect(-carW / 2 + 1, -carL / 2 + 2, carW - 2, carL);
-
-      if (v.is_ambulance) {
-        // High-detail Emergency Vehicle
-        // White Chassis
-        ctx.fillStyle = '#FFFFFF';
-        ctx.beginPath();
-        ctx.roundRect(-carW / 2, -carL / 2, carW, carL, 3);
-        ctx.fill();
-        ctx.strokeStyle = '#EF4444';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-
-        // Red cross on roof
-        ctx.fillStyle = '#EF4444';
-        ctx.fillRect(-2, -4, 4, 10);
-        ctx.fillRect(-5, -1, 10, 4);
-
-        // Windshield
-        ctx.fillStyle = '#0284C7';
-        ctx.fillRect(-carW / 2 + 2, -carL / 2 + 3, carW - 4, 4);
-
-        // Alternating flashing emergency siren
-        const flash = Math.floor(Date.now() / 140) % 2 === 0;
-        ctx.fillStyle = flash ? '#38BDF8' : '#EF4444';
-        ctx.beginPath();
-        ctx.arc(0, 7, 3.5, 0, Math.PI * 2);
-        ctx.shadowColor = ctx.fillStyle;
-        ctx.shadowBlur = 18;
-        ctx.fill();
-        ctx.shadowBlur = 0;
+    queue.forEach((item, idx) => {
+      let carDistance = 0;
+      if (item.isStopped) {
+        // Enforce spacing: first car at minBuffer (105px), next at prevDistance + 28px
+        carDistance = (idx === 0) ? minBuffer : Math.max(minBuffer + idx * 28, item.rawDistStop * 2.8);
+        if (carDistance < prevDistance + 28 && idx > 0) {
+          carDistance = prevDistance + 28;
+        }
       } else {
-        // High-detail Passenger Vehicle
-        const bodyColor = v.color || '#38BDF8';
-        ctx.fillStyle = bodyColor;
-        ctx.beginPath();
-        ctx.roundRect(-carW / 2, -carL / 2, carW, carL, 3);
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
-        ctx.lineWidth = 1;
-        ctx.stroke();
+        // Moving vehicle: may be crossing the stop line towards the intersection
+        carDistance = dStop + (item.rawDistStop * 2.8);
+      }
+      prevDistance = carDistance;
 
-        // Front Windshield
-        ctx.fillStyle = '#0B1322';
-        ctx.fillRect(-carW / 2 + 2, -carL / 2 + 4, carW - 4, 4);
-        // Rear Windshield
-        ctx.fillRect(-carW / 2 + 2, carL / 2 - 7, carW - 4, 3);
-
-        // Headlights (warm beam)
-        ctx.fillStyle = 'rgba(254, 240, 138, 0.9)';
-        ctx.fillRect(-carW / 2 + 1, -carL / 2, 3, 2);
-        ctx.fillRect(carW / 2 - 4, -carL / 2, 3, 2);
-
-        // Rear brake lights
-        ctx.fillStyle = '#EF4444';
-        ctx.fillRect(-carW / 2 + 1, carL / 2 - 2, 3, 2);
-        ctx.fillRect(carW / 2 - 4, carL / 2 - 2, 3, 2);
+      // Assign coordinates based on approach direction
+      if (key.startsWith('N_')) {
+        item.targetY = cy - carDistance;
+      } else if (key.startsWith('S_')) {
+        item.targetY = cy + carDistance;
+      } else if (key.startsWith('W_')) {
+        item.targetX = cx - carDistance;
+      } else if (key.startsWith('E_')) {
+        item.targetX = cx + carDistance;
       }
 
-      ctx.restore();
+      mappedVehicles.push(item);
+    });
+  });
+
+  // Draw all mapped vehicles
+  mappedVehicles.forEach(item => {
+    const { v, targetX, targetY, headingAngle } = item;
+
+    // Viewport bounds check
+    if (targetX < -20 || targetX > canvas.width + 20 || targetY < -20 || targetY > canvas.height + 20) {
+      return;
     }
+
+    ctx.save();
+    ctx.translate(targetX, targetY);
+    ctx.rotate((headingAngle * Math.PI) / 180);
+
+    // Drop shadow beneath chassis
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+    ctx.fillRect(-carW / 2 + 1, -carL / 2 + 2, carW - 2, carL);
+
+    if (v.is_ambulance) {
+      // High-detail Emergency Vehicle
+      // White Chassis
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.roundRect(-carW / 2, -carL / 2, carW, carL, 3);
+      ctx.fill();
+      ctx.strokeStyle = '#EF4444';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Red cross on roof
+      ctx.fillStyle = '#EF4444';
+      ctx.fillRect(-2, -4, 4, 10);
+      ctx.fillRect(-5, -1, 10, 4);
+
+      // Windshield
+      ctx.fillStyle = '#0284C7';
+      ctx.fillRect(-carW / 2 + 2, -carL / 2 + 3, carW - 4, 4);
+
+      // Alternating flashing emergency siren
+      const flash = Math.floor(Date.now() / 140) % 2 === 0;
+      ctx.fillStyle = flash ? '#38BDF8' : '#EF4444';
+      ctx.beginPath();
+      ctx.arc(0, 7, 3.5, 0, Math.PI * 2);
+      ctx.shadowColor = ctx.fillStyle;
+      ctx.shadowBlur = 18;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    } else {
+      // High-detail Passenger Vehicle
+      const bodyColor = v.color || '#38BDF8';
+      ctx.fillStyle = bodyColor;
+      ctx.beginPath();
+      ctx.roundRect(-carW / 2, -carL / 2, carW, carL, 3);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Front Windshield
+      ctx.fillStyle = '#0B1322';
+      ctx.fillRect(-carW / 2 + 2, -carL / 2 + 4, carW - 4, 4);
+      // Rear Windshield
+      ctx.fillRect(-carW / 2 + 2, carL / 2 - 7, carW - 4, 3);
+
+      // Headlights (warm beam)
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.9)';
+      ctx.fillRect(-carW / 2 + 1, -carL / 2, 3, 2);
+      ctx.fillRect(carW / 2 - 4, -carL / 2, 3, 2);
+
+      // Rear brake lights
+      ctx.fillStyle = '#EF4444';
+      ctx.fillRect(-carW / 2 + 1, carL / 2 - 2, 3, 2);
+      ctx.fillRect(carW / 2 - 4, carL / 2 - 2, 3, 2);
+    }
+
+    ctx.restore();
   });
 }
 
