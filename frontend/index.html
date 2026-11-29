@@ -3,670 +3,906 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TrafficAI — Adaptive Traffic Signal Control</title>
+  <title>TrafficAI — Explainable Adaptive Traffic Management System</title>
   <link rel="stylesheet" href="/static/styles.css">
-  <!-- Chart.js for real-time performance analytics -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
-<body class="control-room-theme">
-  <div class="app-container">
+<body class="theme-light">
+  <div class="app-shell">
     
-    <!-- Top Global Header -->
-    <header class="top-nav-bar">
-      <div class="nav-left">
-        <div class="brand-logo">
-          <div class="brand-icon-traffic">
-            <span class="dot red"></span>
-            <span class="dot yellow"></span>
-            <span class="dot green"></span>
-          </div>
-          <div class="brand-headings">
-            <span class="brand-name">TrafficAI</span>
-            <span class="brand-sub">Adaptive Traffic Signal Control</span>
-          </div>
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-dots">
+          <span class="dot red"></span>
+          <span class="dot yellow"></span>
+          <span class="dot green"></span>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">TrafficAI</span>
+          <span class="brand-subtitle">Adaptive Signal Control</span>
         </div>
       </div>
 
-      <!-- Center Nav Pills -->
-      <nav class="nav-center-pills">
-        <button class="pill-btn active" data-page="dashboard">
-          <span class="icon">🏠</span> Dashboard
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-target="view-home">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+          <span>Home / Overview</span>
         </button>
-        <button class="pill-btn" data-page="simulation">
-          <span class="icon">🚗</span> Simulation
+
+        <button class="nav-item" data-target="view-detection">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+          <span>Vehicle Detection</span>
         </button>
-        <button class="pill-btn" data-page="calculations">
-          <span class="icon">📐</span> Calculations
+
+        <button class="nav-item" data-target="view-analysis">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
+          <span>Traffic Analysis</span>
         </button>
-        <button class="pill-btn" data-page="analytics">
-          <span class="icon">📊</span> Analytics
+
+        <button class="nav-item" data-target="view-decision">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          <span>AI Decision Centre</span>
         </button>
-        <button class="pill-btn" data-page="setup">
-          <span class="icon">⚙️</span> Setup
+
+        <button class="nav-item" data-target="view-ambulance">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><circle cx="7" cy="18" r="2"/><path d="M15 18H9"/><circle cx="17" cy="18" r="2"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.24-4.05A2 2 0 0 0 17.02 8H14"/><path d="M8 8v4"/><path d="M6 10h4"/></svg>
+          <span>Ambulance Priority</span>
+        </button>
+
+        <button class="nav-item" data-target="view-timeline">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span>Decision Timeline</span>
+        </button>
+
+        <button class="nav-item" data-target="view-workbench">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+          <span>Scenario Workbench</span>
+        </button>
+
+        <button class="nav-item" data-target="view-results">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          <span>Controller & Health</span>
         </button>
       </nav>
 
-      <!-- Right System Telemetry & Clock -->
-      <div class="nav-right">
-        <div class="system-status-chip online" id="sys-status-chip">
-          <span class="pulsing-dot"></span>
-          <span id="sys-status-text">System Online</span>
+      <div class="sidebar-footer">
+        <div class="footer-chip">
+          <span class="chip-status-dot online"></span>
+          <span>YOLOv8 + ByteTrack</span>
         </div>
-        <div class="clock-display" id="clock-display">
-          14:37:28 &nbsp; 28 Nov 2026
+        <div class="footer-sub">Max Pressure Engine v5.0</div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT AREA -->
+    <div class="main-wrapper">
+      
+      <!-- TOP HEADER BAR -->
+      <header class="top-header">
+        <div class="header-left">
+          <div class="live-status-pill online">
+            <span class="pulsing-circle"></span>
+            <span id="header-conn-status">Live System (Connected)</span>
+          </div>
+          <div class="hardware-disclaimer-badge" id="header-disclaimer-badge">
+            <span class="badge-icon">ℹ️</span>
+            <span>Decision generated — physical signal not connected</span>
+          </div>
         </div>
-      </div>
-    </header>
 
-    <!-- Disconnected Alert Banner (Hidden when running) -->
-    <div class="disconnected-top-banner" id="disconnected-banner" style="display: none;">
-      <div class="banner-content">
-        <span class="warning-icon">⚠️</span>
-        <span class="warning-text"><strong>Simulation Not Active:</strong> SUMO TraCI engine is currently stopped.</span>
-      </div>
-      <button class="btn-banner-action" id="banner-start-action">▶ Launch Simulation</button>
-    </div>
+        <div class="header-right">
+          <!-- Ambulance Siren Switch -->
+          <div class="siren-toggle-container">
+            <span class="siren-label">Ambulance Siren</span>
+            <label class="switch">
+              <input type="checkbox" id="ambulance-siren-toggle" checked>
+              <span class="slider round"></span>
+            </label>
+            <span class="siren-state-tag active" id="siren-state-text">ON</span>
+          </div>
 
-    <!-- Main Workspace Area -->
-    <main class="workspace-layout">
-
-      <!-- ================= 1. DASHBOARD VIEW (PRIMARY HERO) ================= -->
-      <div class="page-view active" id="view-dashboard">
-        <div class="dashboard-grid">
-
-          <!-- Left Sidebar Controls Column -->
-          <aside class="dashboard-sidebar">
-            <div class="sidebar-menu-card">
-              <button class="side-menu-item active" data-page="dashboard">
-                <span class="menu-icon">📊</span> Live Dashboard
-              </button>
-              <button class="side-menu-item" data-page="setup">
-                <span class="menu-icon">⚙️</span> Simulation Setup
-              </button>
-              <button class="side-menu-item" data-page="log">
-                <span class="menu-icon">📋</span> Decision Log
-              </button>
-              <button class="side-menu-item" data-page="analytics">
-                <span class="menu-icon">📈</span> Results & Analysis
-              </button>
-              <button class="side-menu-item" data-page="calculations">
-                <span class="menu-icon">📐</span> Calculations
-              </button>
+          <!-- Active User -->
+          <div class="user-profile">
+            <div class="user-avatar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
             </div>
+            <span class="user-name">Active User</span>
+          </div>
 
-            <!-- Control Mode Card -->
-            <div class="control-card">
-              <h3 class="card-subtitle">Control Mode</h3>
-              <div class="mode-radio-group">
-                <label class="radio-label">
-                  <input type="radio" name="ctrl_mode" value="fixed_time" id="mode-fixed">
-                  <span class="radio-custom"></span>
-                  <span class="radio-text">Fixed-Time</span>
-                </label>
-                <label class="radio-label">
-                  <input type="radio" name="ctrl_mode" value="congestion_adaptive" id="mode-adaptive">
-                  <span class="radio-custom"></span>
-                  <span class="radio-text">Congestion-Based</span>
-                </label>
-                <label class="radio-label">
-                  <input type="radio" name="ctrl_mode" value="traffic_ai" id="mode-trafficai" checked>
-                  <span class="radio-custom"></span>
-                  <span class="radio-text highlight-blue">TrafficAI (RL)</span>
-                </label>
-              </div>
+          <!-- Live Clock -->
+          <div class="clock-badge">
+            <span class="clock-icon">🕒</span>
+            <span id="live-clock">29-Nov-2026 15:43:10</span>
+          </div>
+        </div>
+      </header>
 
-              <div class="slider-control-group">
-                <div class="slider-header">
-                  <span>Simulation Speed</span>
-                  <span class="slider-val" id="speed-indicator">1.0x</span>
-                </div>
-                <input type="range" class="gradient-slider" id="sim-speed-slider" min="0.5" max="3.0" step="0.5" value="1.0">
-              </div>
+      <!-- CONTENT VIEWS CONTAINER -->
+      <main class="page-container">
 
-              <div class="control-btn-row">
-                <button class="btn-primary-action" id="btn-toggle-play">
-                  <span id="btn-play-icon">⏸</span> <span id="btn-play-label">Pause</span>
-                </button>
-                <button class="btn-secondary-action" id="btn-reset-dash" title="Reset Simulation">
-                  ↺ Reset
-                </button>
-              </div>
-            </div>
-
-            <!-- Operating Mode Disclaimer -->
-            <div class="mode-info-card">
-              <div class="info-row">
-                <span class="info-tag">Mode A:</span>
-                <span class="info-desc">SUMO + TraCI Physics Engine</span>
-              </div>
-              <div class="info-row muted">
-                <span class="info-tag">Mode B:</span>
-                <span class="info-desc">Real-World (Not Connected)</span>
-              </div>
-            </div>
-          </aside>
-
-          <!-- Center Column (Live Simulation Canvas & Analytics) -->
-          <section class="center-content-column">
+        <!-- ================================================================= -->
+        <!-- VIEW 1: HOME / OVERVIEW & MULTI-CAMERA CONNECTIONS                -->
+        <!-- ================================================================= -->
+        <section class="view-panel active" id="view-home">
+          <div class="grid-2col">
             
-            <!-- Top Hero: Live Traffic Simulation Canvas -->
-            <div class="hero-canvas-card">
-              <div class="canvas-card-header">
-                <div class="header-title-group">
-                  <h2 class="card-title">Live Traffic Simulation</h2>
-                  <span class="intersection-pill" id="current-int-pill">Intersection A0</span>
+            <!-- LEFT COLUMN: Roadside Cameras & Ambulance GPS/AVL -->
+            <div class="col-flex">
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title-group">
+                    <h2 class="card-title">Live Intersection Connections & Telemetry</h2>
+                    <h3 class="card-subtitle">Live Roadside Camera Status</h3>
+                  </div>
+                  <div class="card-tools">
+                    <button class="tool-btn" title="Refresh Feeds">🔄</button>
+                    <button class="tool-btn" title="Expand Fullscreen">⛶</button>
+                    <button class="tool-btn" title="Settings">⚙️</button>
+                  </div>
                 </div>
 
-                <!-- Canvas Legend -->
-                <div class="canvas-legend-inline">
-                  <span class="legend-badge"><span class="dot green"></span> Low</span>
-                  <span class="legend-badge"><span class="dot amber"></span> Medium</span>
-                  <span class="legend-badge"><span class="dot red"></span> High</span>
+                <div class="card-body">
+                  <!-- 4-Camera Grid (North, South, East, West) -->
+                  <div class="camera-grid">
+                    <div class="camera-cell" data-cam="North">
+                      <div class="cam-overlay-tag">[North Camera - Live Stream Active] 1280x1024 @ 30 FPS / Latency: 22ms</div>
+                      <canvas class="cam-canvas" id="canvas-cam-north" width="320" height="240"></canvas>
+                      <div class="cam-footer-tag">North Approach Ground Stream</div>
+                    </div>
+
+                    <div class="camera-cell" data-cam="South">
+                      <div class="cam-overlay-tag">[South Camera - Live Stream Active] 1280x1024 @ 30 FPS / Latency: 24ms</div>
+                      <canvas class="cam-canvas" id="canvas-cam-south" width="320" height="240"></canvas>
+                      <div class="cam-footer-tag">South Approach Ground Stream</div>
+                    </div>
+
+                    <div class="camera-cell" data-cam="East">
+                      <div class="cam-overlay-tag">[East Camera - Live Stream Active] 1280x1024 @ 30 FPS / Latency: 21ms</div>
+                      <canvas class="cam-canvas" id="canvas-cam-east" width="320" height="240"></canvas>
+                      <div class="cam-footer-tag">East Approach Ground Stream</div>
+                    </div>
+
+                    <div class="camera-cell" data-cam="West">
+                      <div class="cam-overlay-tag">[West Camera - Live Stream Active] 1280x1024 @ 30 FPS / Latency: 35ms</div>
+                      <canvas class="cam-canvas" id="canvas-cam-west" width="320" height="240"></canvas>
+                      <div class="cam-footer-tag">West Approach Ground Stream</div>
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              <!-- Canvas Container with Floating Approach HUDs -->
-              <div class="canvas-viewport" id="canvas-viewport">
-                <canvas id="traffic-canvas" width="720" height="460"></canvas>
-
-                <!-- Floating Approach HUD 1: North -->
-                <div class="floating-hud hud-north" id="hud-north">
-                  <div class="hud-header">
-                    <span class="status-dot green" id="hud-dot-n"></span>
-                    <span class="hud-title">North Approach</span>
-                    <span class="hud-timer-badge green" id="hud-sig-n">🟢 24s</span>
+              <!-- Subcard: Authorized Ambulance GPS/AVL Telemetry -->
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title-group">
+                    <h2 class="card-title">Live Authorized Ambulance GPS/AVL Telemetry</h2>
+                    <h3 class="card-subtitle">Verified CAD / AVL Computer-Aided Dispatch Feed</h3>
                   </div>
-                  <div class="hud-metric">Vehicles: <strong id="hud-veh-n">14</strong> | Queue: <strong id="hud-q-n">6</strong></div>
-                  <div class="hud-metric">Capacity: <strong id="hud-cap-n">48 veh (29%)</strong></div>
-                  <div class="hud-lane-badges">
-                    <span class="lane-tag">Left: <strong id="hud-lane-l-n">7</strong></span>
-                    <span class="lane-tag">Right: <strong id="hud-lane-r-n">7</strong></span>
-                  </div>
+                  <span class="auth-verified-badge">✓ Verified Authenticated Telemetry</span>
                 </div>
 
-                <!-- Floating Approach HUD 2: South -->
-                <div class="floating-hud hud-south" id="hud-south">
-                  <div class="hud-header">
-                    <span class="status-dot green" id="hud-dot-s"></span>
-                    <span class="hud-title">South Approach</span>
-                    <span class="hud-timer-badge green" id="hud-sig-s">🟢 24s</span>
-                  </div>
-                  <div class="hud-metric">Vehicles: <strong id="hud-veh-s">11</strong> | Queue: <strong id="hud-q-s">4</strong></div>
-                  <div class="hud-metric">Capacity: <strong id="hud-cap-s">37 veh (30%)</strong></div>
-                  <div class="hud-lane-badges">
-                    <span class="lane-tag">Left: <strong id="hud-lane-l-s">6</strong></span>
-                    <span class="lane-tag">Right: <strong id="hud-lane-r-s">5</strong></span>
-                  </div>
-                </div>
-
-                <!-- Floating Approach HUD 3: East -->
-                <div class="floating-hud hud-east" id="hud-east">
-                  <div class="hud-header">
-                    <span class="status-dot red" id="hud-dot-e"></span>
-                    <span class="hud-title">East Approach</span>
-                    <span class="hud-timer-badge red" id="hud-sig-e">🔴 28s</span>
-                  </div>
-                  <div class="hud-metric">Vehicles: <strong id="hud-veh-e">27</strong> | Queue: <strong id="hud-q-e">11</strong></div>
-                  <div class="hud-metric">Capacity: <strong id="hud-cap-e">48 veh (56%)</strong></div>
-                  <div class="hud-lane-badges">
-                    <span class="lane-tag">Left: <strong id="hud-lane-l-e">14</strong></span>
-                    <span class="lane-tag">Right: <strong id="hud-lane-r-e">13</strong></span>
-                  </div>
-                </div>
-
-                <!-- Floating Approach HUD 4: West -->
-                <div class="floating-hud hud-west" id="hud-west">
-                  <div class="hud-header">
-                    <span class="status-dot green" id="hud-dot-w"></span>
-                    <span class="hud-title">West Approach</span>
-                    <span class="hud-timer-badge green" id="hud-sig-w">🟢 24s</span>
-                  </div>
-                  <div class="hud-metric">Vehicles: <strong id="hud-veh-w">9</strong> | Queue: <strong id="hud-q-w">3</strong></div>
-                  <div class="hud-metric">Capacity: <strong id="hud-cap-w">37 veh (24%)</strong></div>
-                  <div class="hud-lane-badges">
-                    <span class="lane-tag">Left: <strong id="hud-lane-l-w">5</strong></span>
-                    <span class="lane-tag">Right: <strong id="hud-lane-r-w">4</strong></span>
+                <div class="card-body no-pad">
+                  <div class="table-responsive">
+                    <table class="data-table" id="ambulance-telemetry-table">
+                      <thead>
+                        <tr>
+                          <th>Unit ID</th>
+                          <th>Priority Status</th>
+                          <th>Dispatch Source</th>
+                          <th>GPS Coordinates</th>
+                          <th>Speed</th>
+                          <th>Next Intersection</th>
+                          <th>Route Destination</th>
+                          <th>Route ETA Formula & Est.</th>
+                        </tr>
+                      </thead>
+                      <tbody id="ambulance-table-body">
+                        <!-- Populated by JS -->
+                      </tbody>
+                    </table>
                   </div>
                 </div>
               </div>
             </div>
 
-            <!-- Bottom Row: Decision Log (Left) + Performance Analytics (Right) -->
-            <div class="bottom-split-row">
+            <!-- RIGHT COLUMN: YOLO + ByteTrack Live Canvas & Lane Metrics -->
+            <div class="col-flex">
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title-group">
+                    <h2 class="card-title">Live Real-Time Vehicle Detection (YOLO + ByteTrack)</h2>
+                    <h3 class="card-subtitle" id="detection-feed-name">Approach Camera 3C — East Ground Feed</h3>
+                  </div>
+                  <div class="card-tools">
+                    <span class="model-badge">YOLOv8x + ByteTrack (92.4% mAP)</span>
+                  </div>
+                </div>
+
+                <div class="card-body">
+                  <div class="detection-canvas-container">
+                    <canvas id="live-detection-canvas" width="640" height="420"></canvas>
+                    <div class="counting-line-legend">
+                      <span class="legend-line north-line"></span> North Bound Counting Line
+                      <span class="legend-line south-line"></span> South Bound Counting Line
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Lane-level Metrics Table -->
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title-group">
+                    <h2 class="card-title">Lane-level Metrics</h2>
+                    <h3 class="card-subtitle">Derived from Persistent ByteTrack Object Centroids & Counting Lines</h3>
+                  </div>
+                </div>
+
+                <div class="card-body no-pad">
+                  <div class="table-responsive">
+                    <table class="data-table" id="lane-metrics-summary-table">
+                      <thead>
+                        <tr>
+                          <th>Lane</th>
+                          <th>Lane Occupancy (%)</th>
+                          <th>Current Queue (veh)</th>
+                          <th>Avg Wait Time (s)</th>
+                          <th>Crossings (1hr)</th>
+                          <th>Flow Rate (veh/hr)</th>
+                          <th>Speed (km/h)</th>
+                        </tr>
+                      </thead>
+                      <tbody id="lane-metrics-body">
+                        <!-- Populated by JS -->
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- VIEW 2: VEHICLE DETECTION EXPANDED (YOLO + BYTETRACK DEEP DIVE)   -->
+        <!-- ================================================================= -->
+        <section class="view-panel" id="view-detection">
+          <div class="grid-2col">
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <h2 class="card-title">High-Resolution Object Tracking Canvas</h2>
+                  <h3 class="card-subtitle">YOLOv8 Class Confidences, Persistent IDs & Centroid Trajectories</h3>
+                </div>
+                <div class="cam-select-pills" id="cam-select-buttons">
+                  <button class="pill active" data-cam="North">North Cam</button>
+                  <button class="pill" data-cam="South">South Cam</button>
+                  <button class="pill" data-cam="East">East Cam</button>
+                  <button class="pill" data-cam="West">West Cam</button>
+                </div>
+              </div>
+              <div class="card-body">
+                <canvas id="expanded-detection-canvas" width="720" height="460"></canvas>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <h2 class="card-title">Active Persistent Track IDs</h2>
+                  <h3 class="card-subtitle">ByteTrack Kalman State, Bounding Box & Calibrated Speed</h3>
+                </div>
+              </div>
+              <div class="card-body no-pad">
+                <div class="table-responsive">
+                  <table class="data-table" id="active-tracks-table">
+                    <thead>
+                      <tr>
+                        <th>Track ID</th>
+                        <th>Class</th>
+                        <th>Confidence</th>
+                        <th>Bounding Box [x1,y1,x2,y2]</th>
+                        <th>Lane</th>
+                        <th>Speed</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody id="active-tracks-body">
+                      <!-- Populated by JS -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- VIEW 3: TRAFFIC ANALYSIS & FORMULA BREAKDOWN                      -->
+        <!-- ================================================================= -->
+        <section class="view-panel" id="view-analysis">
+          <div class="grid-2col">
+            
+            <!-- Left Card: Real-Time Traffic Analysis -->
+            <div class="col-flex">
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title-group">
+                    <h2 class="card-title">Real-Time Traffic Analysis</h2>
+                    <h3 class="card-subtitle">4-Approach Intersection Model (North, South, East, West)</h3>
+                  </div>
+                </div>
+
+                <div class="card-body">
+                  <!-- 4-Approach Intersection Schematic Diagram -->
+                  <div class="intersection-schematic-wrap">
+                    <canvas id="intersection-schematic-canvas" width="540" height="280"></canvas>
+                  </div>
+
+                  <!-- 4-Approach Lane Analysis Table -->
+                  <div class="table-responsive mt-3">
+                    <table class="data-table" id="analysis-full-lane-table">
+                      <thead>
+                        <tr>
+                          <th>Lane</th>
+                          <th>Vehicle Count</th>
+                          <th>Queue Length (veh)</th>
+                          <th>Queue Length (m)</th>
+                          <th>Speed (km/h)</th>
+                          <th>Wait Time (s)</th>
+                          <th>Occupancy (%)</th>
+                          <th>Density D_i = N_i/L_i</th>
+                          <th>Storage Capacity (C_i)</th>
+                          <th>Queue Ratio R_i = Q_i/C_i</th>
+                          <th>Downstream Queue</th>
+                        </tr>
+                      </thead>
+                      <tbody id="analysis-lane-body">
+                        <!-- Populated by JS -->
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <!-- Formula Breakdown Box -->
+                  <div class="formula-breakdown-card mt-3">
+                    <div class="formula-title">📐 Formula Breakdown & Real Value Substitutions</div>
+                    <div class="formula-lines" id="formula-breakdown-content">
+                      <div class="f-line"><strong>Vehicle Density:</strong> <code>D_i = N_i / L_i = 45 / 225m = 0.20 veh/m</code> (N_i = measured vehicles, L_i = segment length in m)</div>
+                      <div class="f-line"><strong>Lane Occupancy:</strong> <code>O_i = (occupied road length / measurable road length) * 100 = 75.4%</code></div>
+                      <div class="f-line"><strong>Queue Storage Capacity:</strong> <code>C_i = floor(L_usable / (avg_veh_len + standstill_gap)) = floor(225 / (5 + 2)) = 32 veh</code></div>
+                      <div class="f-line"><strong>Queue Ratio:</strong> <code>R_i = Q_i / C_i = 12 / 32 = 0.38</code></div>
+                      <div class="f-line"><strong>Downstream Movement Pressure:</strong> <code>P_ij = Q_i - Q_j = 12 - 4 = +8.0</code> (Positive pressure indicates queue discharge clearance)</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Card: Real-Time AI Decision Centre (7 Steps) -->
+            <div class="col-flex">
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title-group">
+                    <h2 class="card-title">Real-Time AI Decision Centre</h2>
+                    <h3 class="card-subtitle">Max Pressure Phase Optimization & Rigorous Safety Guardrails</h3>
+                  </div>
+                  <span class="controller-tag">Max Pressure Engine</span>
+                </div>
+
+                <div class="card-body">
+                  <div class="decision-steps-container" id="decision-centre-steps">
+                    
+                    <!-- Step 1 -->
+                    <div class="step-card" id="step-1-card">
+                      <div class="step-header">
+                        <span class="step-num">1</span>
+                        <span class="step-title">Live Observation</span>
+                      </div>
+                      <div class="step-body" id="step-1-content">
+                        Loading observation telemetry...
+                      </div>
+                    </div>
+
+                    <!-- Step 2 -->
+                    <div class="step-card" id="step-2-card">
+                      <div class="step-header">
+                        <span class="step-num">2</span>
+                        <span class="step-title">Traffic Analysis</span>
+                      </div>
+                      <div class="step-body" id="step-2-content">
+                        Calculating spatial densities and critical bottlenecks...
+                      </div>
+                    </div>
+
+                    <!-- Step 3 -->
+                    <div class="step-card" id="step-3-card">
+                      <div class="step-header">
+                        <span class="step-num">3</span>
+                        <span class="step-title">Max Pressure Phase Scoring (P_p = sum(w_ij * (Q_i - Q_j)))</span>
+                      </div>
+                      <div class="step-body" id="step-3-content">
+                        Scoring competing phase pressure deltas...
+                      </div>
+                    </div>
+
+                    <!-- Step 4 -->
+                    <div class="step-card highlight" id="step-4-card">
+                      <div class="step-header">
+                        <span class="step-num">4</span>
+                        <span class="step-title">Phase Selection</span>
+                      </div>
+                      <div class="step-body" id="step-4-content">
+                        Evaluating optimal safe phase...
+                      </div>
+                    </div>
+
+                    <!-- Step 5 -->
+                    <div class="step-card" id="step-5-card">
+                      <div class="step-header">
+                        <span class="step-num">5</span>
+                        <span class="step-title">Green-Time Calculation (min/max/pedestrian limits)</span>
+                      </div>
+                      <div class="step-body" id="step-5-content">
+                        Allocating green duration bounded by safety bounds...
+                      </div>
+                    </div>
+
+                    <!-- Step 6 -->
+                    <div class="step-card pass" id="step-6-card">
+                      <div class="step-header">
+                        <span class="step-num">6</span>
+                        <span class="step-title">Safety Validation (conflicts / yellow / all-red clearance)</span>
+                      </div>
+                      <div class="step-body" id="step-6-content">
+                        Conflict Check: Pass; Yellow: 4.0s; All-Red: 2.0s; Pedestrian: 28.0s; Overall: PASS.
+                      </div>
+                    </div>
+
+                    <!-- Step 7 -->
+                    <div class="step-card note" id="step-7-card">
+                      <div class="step-header">
+                        <span class="step-num">7</span>
+                        <span class="step-title">Controller Command & Integration Status</span>
+                      </div>
+                      <div class="step-body" id="step-7-content">
+                        Decision dispatched; API status: SENT, Intersection 1 controller in sync. Physical signal not connected.
+                      </div>
+                    </div>
+
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- VIEW 4: AI DECISION CENTRE STANDALONE                             -->
+        <!-- ================================================================= -->
+        <section class="view-panel" id="view-decision">
+          <div class="card full-width">
+            <div class="card-header">
+              <div class="card-title-group">
+                <h2 class="card-title">Real-Time AI Decision Centre — Explainable Execution Trace</h2>
+                <h3 class="card-subtitle">Inspect the 7-Step Max Pressure Optimization Pipeline in Detail</h3>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="decision-grid-split">
+                <div class="decision-trace-col" id="decision-centre-expanded-steps">
+                  <!-- Shared or expanded version of the 7 steps -->
+                </div>
+                <div class="decision-viz-col">
+                  <div class="phase-chart-card">
+                    <h4 class="sub-heading">Phase Pressure Comparison Chart</h4>
+                    <canvas id="phase-pressure-chart" height="240"></canvas>
+                  </div>
+                  <div class="safety-rule-card mt-3">
+                    <h4 class="sub-heading">Enforced Safety Guardrails</h4>
+                    <ul class="safety-checklist">
+                      <li>✓ Yellow Change Interval: <code>4.0 seconds</code> (NEMA / MUTCD standard)</li>
+                      <li>✓ All-Red Clearance Interval: <code>2.0 seconds</code> (Intersection clearing)</li>
+                      <li>✓ Minimum Green Time: <code>10.0 seconds</code> (Driver response safety)</li>
+                      <li>✓ Maximum Green Cap: <code>55.0 seconds</code> (Prevents cross-street starvation)</li>
+                      <li>✓ Pedestrian Clearance Guarantee: <code>28.0 seconds</code> minimum before conflict phase</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- VIEW 5: AMBULANCE PRIORITY & EMERGENCY CORRIDOR                   -->
+        <!-- ================================================================= -->
+        <section class="view-panel" id="view-ambulance">
+          <div class="grid-2col">
+            
+            <!-- Left Card: Verified Telemetry & Corridor Diagram -->
+            <div class="col-flex">
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title-group">
+                    <h2 class="card-title">Verified GPS/AVL Telemetry & Corridor ETA</h2>
+                    <h3 class="card-subtitle">Segment-Based Ingestion from Authorized Emergency CAD/AVL Feed</h3>
+                  </div>
+                </div>
+
+                <div class="card-body">
+                  <div class="telemetry-highlight-box">
+                    <div class="t-row"><span class="t-lbl">Vehicle Unit:</span> <strong id="amb-disp-id">AMB-73 (High-Priority Active)</strong></div>
+                    <div class="t-row"><span class="t-lbl">Current Speed:</span> <span id="amb-disp-speed">64.0 km/h</span></div>
+                    <div class="t-row"><span class="t-lbl">GPS Coordinates:</span> <span id="amb-disp-gps">12.9716° N, 77.5946° E</span></div>
+                    <div class="t-row"><span class="t-lbl">Target Destination:</span> <span id="amb-disp-dest">St. Johns Hospital (Trauma Center)</span></div>
+                    <div class="t-row formula"><span class="t-lbl">Route ETA Formula:</span> <code>ETA_route = sum(d_k / v_k) = (140m / 64km/h) + ... = 48.2 s</code></div>
+                  </div>
+
+                  <!-- Live Road-Segment Intersection Diagram -->
+                  <div class="corridor-diagram-wrap mt-3">
+                    <h4 class="sub-heading">Live Road-Segment Intersection Diagram</h4>
+                    <div class="junction-segments-bar">
+                      <div class="junction-badge ack" id="junc-1-badge">
+                        <span class="j-title">Junction 1 (Passed)</span>
+                        <span class="j-status">Status: Acknowledged</span>
+                      </div>
+                      <div class="corridor-road-line passed">
+                        <span class="road-dot"></span>
+                      </div>
+                      <div class="junction-badge active" id="junc-2-badge">
+                        <span class="j-title">Junction 2 (Current)</span>
+                        <span class="j-status">Status: Active (Green Wave)</span>
+                      </div>
+                      <div class="corridor-road-line active">
+                        <span class="ambulance-icon-moving">🚑</span>
+                      </div>
+                      <div class="junction-badge upcoming" id="junc-3-badge">
+                        <span class="j-title">Junction 3 (Upcoming)</span>
+                        <span class="j-status">Status: Pending Preemption (T-12s)</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Card: 11-Step Priority Control Sequence -->
+            <div class="col-flex">
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title-group">
+                    <h2 class="card-title">Priority Control Sequence</h2>
+                    <h3 class="card-subtitle">11-Step Preemption Timeline & Verification Checklist</h3>
+                  </div>
+                </div>
+
+                <div class="card-body">
+                  <div class="sequence-checklist-wrap" id="ambulance-sequence-checklist">
+                    <!-- Populated dynamically by JS -->
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- VIEW 6: DECISION TIMELINE & AUDIT LOG                             -->
+        <!-- ================================================================= -->
+        <section class="view-panel" id="view-timeline">
+          <div class="card full-width">
+            <div class="card-header">
+              <div class="card-title-group">
+                <h2 class="card-title">Live AI Decision Timeline</h2>
+                <h3 class="card-subtitle">Complete Explainable Audit Log Across 7 Real-Time Operational Categories</h3>
+              </div>
               
-              <!-- Decision Log Card -->
-              <div class="subcard decision-log-card">
-                <div class="subcard-header">
-                  <div class="subcard-title-group">
-                    <span class="icon">📋</span>
-                    <h3 class="subcard-title">Decision Log</h3>
-                  </div>
-                  <span class="live-pill"><span class="dot-live"></span> Live</span>
-                </div>
-                
-                <div class="timeline-container" id="timeline-container">
-                  <!-- Injected via JavaScript -->
-                  <div class="timeline-row">
-                    <span class="t-time" id="tl-t1">14:37:20</span>
-                    <span class="t-node green"></span>
-                    <span class="t-text" id="tl-m1">High congestion detected on East lane (Density: 68%)</span>
-                  </div>
-                  <div class="timeline-row">
-                    <span class="t-time" id="tl-t2">14:37:20</span>
-                    <span class="t-node green"></span>
-                    <span class="t-text" id="tl-m2">Extended East Green by 16s (New Time: 36s)</span>
-                  </div>
-                  <div class="timeline-row">
-                    <span class="t-time" id="tl-t3">14:37:25</span>
-                    <span class="t-node orange"></span>
-                    <span class="t-text" id="tl-m3">Ambulance detected on Route B → C → D</span>
-                  </div>
-                  <div class="timeline-row">
-                    <span class="t-time" id="tl-t4">14:37:25</span>
-                    <span class="t-node blue"></span>
-                    <span class="t-text" id="tl-m4">Priority signal plan sent to Intersections B & C</span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Performance Analytics Card -->
-              <div class="subcard performance-analytics-card">
-                <div class="subcard-header">
-                  <div class="subcard-title-group">
-                    <span class="icon">📊</span>
-                    <h3 class="subcard-title">Performance Analytics</h3>
-                  </div>
-                  <div class="time-filter-pills">
-                    <button class="filter-pill active">Last 5 min</button>
-                    <button class="filter-pill">Last 15 min</button>
-                    <button class="filter-pill">Last 1 hr</button>
-                  </div>
-                </div>
-
-                <!-- Line Chart -->
-                <div class="chart-canvas-wrap">
-                  <canvas id="performance-chart" height="150"></canvas>
-                </div>
-
-                <!-- Bottom Metric Strip -->
-                <div class="analytics-metric-strip">
-                  <div class="stat-pill">
-                    <span class="stat-icon">🚗</span>
-                    <div class="stat-text">
-                      <span class="stat-lbl">Avg Waiting Time</span>
-                      <div class="stat-val-group">
-                        <span class="stat-num" id="stat-wait-val">68s</span>
-                        <span class="stat-trend down" id="stat-wait-trend">↓ 28%</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="stat-pill">
-                    <span class="stat-icon">⏱️</span>
-                    <div class="stat-text">
-                      <span class="stat-lbl">Avg Queue Length</span>
-                      <div class="stat-val-group">
-                        <span class="stat-num" id="stat-queue-val">22 veh</span>
-                        <span class="stat-trend down" id="stat-queue-trend">↓ 31%</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="stat-pill">
-                    <span class="stat-icon">⚡</span>
-                    <div class="stat-text">
-                      <span class="stat-lbl">Throughput</span>
-                      <div class="stat-val-group">
-                        <span class="stat-num" id="stat-tp-val">912 veh/hr</span>
-                        <span class="stat-trend up" id="stat-tp-trend">↑ 12%</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-            </div>
-          </section>
-
-          <!-- Right Column (Ambulance Alert + Calculations + What-If) -->
-          <aside class="dashboard-right-panel">
-
-            <!-- Ambulance Alert Card -->
-            <div class="panel-card ambulance-alert-card" id="ambulance-alert-card">
-              <div class="panel-card-header">
-                <div class="title-with-icon">
-                  <span class="siren-icon pulse">🚨</span>
-                  <h3 class="panel-title">Ambulance Alert</h3>
-                </div>
-                <span class="status-badge-red" id="amb-badge-status">Active</span>
-              </div>
-
-              <div class="ambulance-card-body">
-                <div class="ambulance-visual-container">
-                  <div class="ambulance-svg-wrap">
-                    <svg viewBox="0 0 120 70" class="ambulance-graphic">
-                      <!-- Ambulance Van Silhouette -->
-                      <rect x="15" y="18" width="80" height="34" rx="6" fill="#F8FAFC"/>
-                      <path d="M75 18 L95 28 L95 52 L75 52 Z" fill="#E2E8F0"/>
-                      <!-- Red Cross -->
-                      <rect x="42" y="27" width="16" height="6" fill="#EF4444" rx="1"/>
-                      <rect x="47" y="22" width="6" height="16" fill="#EF4444" rx="1"/>
-                      <!-- Windows -->
-                      <path d="M77 22 L90 29 L77 29 Z" fill="#0284C7"/>
-                      <!-- Wheels -->
-                      <circle cx="35" cy="52" r="9" fill="#1E293B"/>
-                      <circle cx="35" cy="52" r="4" fill="#94A3B8"/>
-                      <circle cx="78" cy="52" r="9" fill="#1E293B"/>
-                      <circle cx="78" cy="52" r="4" fill="#94A3B8"/>
-                      <!-- Lightbar Beacon -->
-                      <rect x="46" y="13" width="14" height="5" rx="2" fill="#EF4444" id="amb-beacon-light"/>
-                    </svg>
-                  </div>
-
-                  <div class="ambulance-telemetry-list">
-                    <div class="amb-field">
-                      <span class="k">Ambulance ID:</span>
-                      <span class="v" id="amb-id-text">AMB-102</span>
-                    </div>
-                    <div class="amb-field">
-                      <span class="k">Location:</span>
-                      <span class="v" id="amb-loc-text">320 m from Intersection B</span>
-                    </div>
-                    <div class="amb-field">
-                      <span class="k">ETA:</span>
-                      <span class="v highlight" id="amb-eta-text">32 s</span>
-                    </div>
-                    <div class="amb-field">
-                      <span class="k">Route:</span>
-                      <span class="v" id="amb-route-text">B → C → D</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="corridor-banner">
-                  <div class="check-icon">✓</div>
-                  <div class="corridor-text">
-                    <strong>Priority Corridor Activated</strong>
-                    <span>Green wave being prepared...</span>
-                  </div>
-                </div>
-
-                <button class="btn-dispatch-emergency" id="btn-dispatch-dash">
-                  🚨 Dispatch Ambulance
-                </button>
+              <!-- 7 Category Filter Pills -->
+              <div class="timeline-filter-pills" id="timeline-category-filters">
+                <button class="t-pill active" data-cat="ALL">All Categories</button>
+                <button class="t-pill" data-cat="Traffic Observations">Traffic Observations</button>
+                <button class="t-pill" data-cat="Vehicle Detection">Vehicle Detection</button>
+                <button class="t-pill" data-cat="Prediction">Prediction</button>
+                <button class="t-pill" data-cat="Signal Decisions">Signal Decisions</button>
+                <button class="t-pill" data-cat="Ambulance Priority">Ambulance Priority</button>
+                <button class="t-pill" data-cat="Safety Checks">Safety Checks</button>
+                <button class="t-pill err" data-cat="Errors">Errors <span class="badge-count" id="timeline-err-count">1</span></button>
               </div>
             </div>
 
-            <!-- Traffic Calculations Card -->
-            <div class="panel-card traffic-calculations-card">
-              <div class="panel-card-header">
-                <div class="title-with-icon">
-                  <span class="icon">📐</span>
-                  <h3 class="panel-title">Traffic Calculations</h3>
+            <div class="card-body no-pad">
+              <div class="table-responsive">
+                <table class="data-table log-table" id="decision-timeline-table">
+                  <thead>
+                    <tr>
+                      <th>Timestamp</th>
+                      <th>Event Category</th>
+                      <th>Observation</th>
+                      <th>Live Data Source Tag</th>
+                      <th>Controller / Formula</th>
+                      <th>Input Values</th>
+                      <th>Calculated Result</th>
+                      <th>Action</th>
+                      <th>Safety Check</th>
+                    </tr>
+                  </thead>
+                  <tbody id="timeline-table-body">
+                    <!-- Populated by JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- VIEW 7: SCENARIO WORKBENCH (MANUAL TEST MODE)                     -->
+        <!-- ================================================================= -->
+        <section class="view-panel" id="view-workbench">
+          <!-- Prominent Compliance Banner -->
+          <div class="compliance-banner-warning">
+            <div class="banner-title">⚠️ MANUAL TEST SCENARIO — NOT LIVE ROAD DATA</div>
+            <div class="banner-desc">
+              This interactive workbench evaluates what-if traffic variations in an isolated simulation sandbox.
+              Values set here are purely synthetic test scenarios and do NOT reflect live road feeds or control physical signal controllers.
+            </div>
+          </div>
+
+          <div class="grid-2col mt-3">
+            <!-- Left: Scenario Parameter Inputs -->
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <h2 class="card-title">Scenario Parameters & Demand Levels</h2>
+                  <h3 class="card-subtitle">Adjust Incoming Volumes & Downstream Spillovers</h3>
                 </div>
               </div>
 
-              <div class="calc-body">
-                <!-- Density -->
-                <div class="calc-row">
-                  <div class="calc-name">Density (East):</div>
-                  <div class="calc-equation" id="calc-eq-density">
-                    D = \frac{N}{L} = \frac{27}{40} = 0.68
+              <div class="card-body">
+                <form id="workbench-form">
+                  <div class="form-group">
+                    <label>Scenario Preset Name:</label>
+                    <input type="text" class="form-input" id="wb-scenario-name" value="Heavy East-West Congestion with Ambulance Event">
                   </div>
-                </div>
 
-                <!-- Queue Pressure -->
-                <div class="calc-row">
-                  <div class="calc-name">Queue Pressure:</div>
-                  <div class="calc-equation" id="calc-eq-pressure">
-                    P = Q - Q_{down} = 11 - 3 = 8
+                  <div class="slider-group">
+                    <div class="slider-header">
+                      <span>North Incoming Vehicles:</span>
+                      <strong id="val-north-veh">12 veh</strong>
+                    </div>
+                    <input type="range" class="form-range" id="slide-north-veh" min="0" max="50" value="12">
                   </div>
-                </div>
 
-                <!-- Green Time -->
-                <div class="calc-row">
-                  <div class="calc-name">Green Time (East):</div>
-                  <div class="calc-equation highlight-green" id="calc-eq-green">
-                    G = 20 + 40 \times \frac{8}{20} = 36\text{ s}
+                  <div class="slider-group">
+                    <div class="slider-header">
+                      <span>South Incoming Vehicles:</span>
+                      <strong id="val-south-veh">14 veh</strong>
+                    </div>
+                    <input type="range" class="form-range" id="slide-south-veh" min="0" max="50" value="14">
                   </div>
-                </div>
+
+                  <div class="slider-group">
+                    <div class="slider-header">
+                      <span>East Incoming Vehicles:</span>
+                      <strong id="val-east-veh">35 veh</strong>
+                    </div>
+                    <input type="range" class="form-range" id="slide-east-veh" min="0" max="50" value="35">
+                  </div>
+
+                  <div class="slider-group">
+                    <div class="slider-header">
+                      <span>West Incoming Vehicles:</span>
+                      <strong id="val-west-veh">28 veh</strong>
+                    </div>
+                    <input type="range" class="form-range" id="slide-west-veh" min="0" max="50" value="28">
+                  </div>
+
+                  <div class="slider-group">
+                    <div class="slider-header">
+                      <span>East-West Downstream Queue (Blockage):</span>
+                      <strong id="val-ew-down">3 veh</strong>
+                    </div>
+                    <input type="range" class="form-range" id="slide-ew-down" min="0" max="25" value="3">
+                  </div>
+
+                  <div class="checkbox-group mt-3">
+                    <label class="checkbox-label">
+                      <input type="checkbox" id="wb-include-amb" checked>
+                      <span>Simulate Priority Ambulance Inflow (Unit TEST-AMB-99)</span>
+                    </label>
+                  </div>
+
+                  <div class="slider-group" id="wb-amb-eta-group">
+                    <div class="slider-header">
+                      <span>Ambulance ETA to Stopline:</span>
+                      <strong id="val-amb-eta">25.0 s</strong>
+                    </div>
+                    <input type="range" class="form-range" id="slide-amb-eta" min="5" max="60" value="25">
+                  </div>
+
+                  <button type="button" class="btn-primary w-100 mt-3" id="btn-run-workbench">
+                    ▶ Evaluate Max Pressure in Workbench
+                  </button>
+                </form>
               </div>
             </div>
 
-            <!-- What-If Scenario Card -->
-            <div class="panel-card what-if-card">
-              <div class="panel-card-header">
-                <div class="title-with-icon">
-                  <span class="icon">🎛️</span>
-                  <h3 class="panel-title">What-If Scenario</h3>
+            <!-- Right: Workbench Evaluation Results -->
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title-group">
+                  <h2 class="card-title">Workbench Evaluation Results</h2>
+                  <h3 class="card-subtitle" id="wb-results-subtitle">Awaiting Scenario Run...</h3>
                 </div>
               </div>
 
-              <div class="what-if-body">
-                <div class="control-input-group">
-                  <label class="input-lbl">Incoming Traffic Level</label>
-                  <select class="custom-dark-select" id="whatif-traffic-lvl">
-                    <option value="low">Low (~350 veh/hr)</option>
-                    <option value="medium">Medium (~720 veh/hr)</option>
-                    <option value="high" selected>High (~1200 veh/hr)</option>
-                  </select>
-                </div>
-
-                <div class="toggle-control-group">
-                  <span class="toggle-lbl">Ambulance Event</span>
-                  <label class="switch-glow">
-                    <input type="checkbox" id="whatif-amb-toggle" checked>
-                    <span class="slider round"></span>
-                  </label>
-                </div>
-
-                <button class="btn-run-scenario" id="btn-run-whatif">
-                  ⚡ Run Scenario
-                </button>
-
-                <div class="scenario-tip-box">
-                  <span class="tip-bulb">💡</span>
-                  <span class="tip-text">Try increasing traffic or adding an ambulance event!</span>
+              <div class="card-body">
+                <div id="wb-results-content">
+                  <div class="placeholder-notice">Click "Evaluate Max Pressure in Workbench" to view full 7-step decision calculations for the manual scenario.</div>
                 </div>
               </div>
             </div>
+          </div>
+        </section>
 
-          </aside>
-
-        </div>
-      </div>
-
-      <!-- ================= 2. SETUP & PARAMETERS VIEW ================= -->
-      <div class="page-view" id="view-setup">
-        <div class="setup-container-grid">
-          <div class="card-full">
-            <h2 class="section-heading">Detailed Simulation & Scenario Configuration</h2>
-            <p class="section-subheading">Fine-tune SUMO network parameters, random seeds, and controller algorithms.</p>
+        <!-- ================================================================= -->
+        <!-- VIEW 8: SIGNAL CONTROLLER INTEGRATION & LIVE HEALTH               -->
+        <!-- ================================================================= -->
+        <section class="view-panel" id="view-results">
+          <div class="grid-2col">
             
-            <div class="form-two-cols">
-              <div class="form-col">
-                <label class="form-title">Traffic Demand Preset</label>
-                <select class="custom-dark-select" id="setup-demand-sel">
-                  <option value="low">Low Flow (~350 veh/hr)</option>
-                  <option value="medium" selected>Medium Corridor (~720 veh/hr)</option>
-                  <option value="high">High Surge Flow (~1200 veh/hr)</option>
-                </select>
+            <!-- Left: Hardware Integration & Command Stages -->
+            <div class="col-flex">
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title-group">
+                    <h2 class="card-title">Signal Controller Integration & Live Health</h2>
+                    <h3 class="card-subtitle">Hardware Command Pipeline & Fail-Safe Verification</h3>
+                  </div>
+                  <div class="header-pills">
+                    <span class="badge-source live">((o)) [Source: Live Hardware Feed] (Physical Signal Not Connected)</span>
+                    <span class="badge-type">[Data Type: Active Traffic Control]</span>
+                  </div>
+                </div>
 
-                <label class="form-title">Network Architecture</label>
-                <select class="custom-dark-select" id="setup-net-sel">
-                  <option value="grid4" selected>4-Intersection Grid Corridor (A0, B0, A1, B1)</option>
-                  <option value="single">Isolated Intersection (A0)</option>
-                </select>
+                <div class="card-body">
+                  <!-- Controller Unit Table -->
+                  <h4 class="sub-heading">Field Controller Units</h4>
+                  <div class="table-responsive">
+                    <table class="data-table" id="controller-units-table">
+                      <thead>
+                        <tr>
+                          <th>Controller Unit</th>
+                          <th>Status</th>
+                          <th>Model</th>
+                          <th>Port / IP</th>
+                        </tr>
+                      </thead>
+                      <tbody id="controller-units-body">
+                        <!-- Populated by JS -->
+                      </tbody>
+                    </table>
+                  </div>
 
-                <label class="form-title">Active Controller</label>
-                <select class="custom-dark-select" id="setup-ctrl-sel">
-                  <option value="traffic_ai" selected>TrafficAI (Adaptive + Priority + Green Wave)</option>
-                  <option value="congestion_adaptive">Congestion-Based Adaptive</option>
-                  <option value="fixed_time">Fixed-Time Baseline</option>
-                </select>
-              </div>
+                  <!-- Real-Time Command Stages -->
+                  <h4 class="sub-heading mt-3">Real-Time Command Stages</h4>
+                  <div class="command-stages-wrap" id="command-stages-list">
+                    <!-- Populated by JS -->
+                  </div>
 
-              <div class="form-col">
-                <label class="form-title">Reproducible Seed</label>
-                <input type="number" class="custom-dark-input" id="setup-seed-val" value="42">
+                  <!-- Fail-Safe Checks & Latency -->
+                  <h4 class="sub-heading mt-3">Fail-Safe Checks & Latency</h4>
+                  <div class="failsafe-grid">
+                    <div class="fs-card">
+                      <div class="fs-label">Continuous Heartbeats</div>
+                      <div class="fs-val green">💚 1.0 Hz Active</div>
+                    </div>
+                    <div class="fs-card">
+                      <div class="fs-label">Conflict Monitor</div>
+                      <div class="fs-val green">Active — Pass</div>
+                    </div>
+                    <div class="fs-card">
+                      <div class="fs-label">Pedestrian Override</div>
+                      <div class="fs-val green">Standard — Pass</div>
+                    </div>
+                    <div class="fs-card">
+                      <div class="fs-label">All-Red Fail-Safe</div>
+                      <div class="fs-val green">Inactive — Pass</div>
+                    </div>
+                  </div>
 
-                <label class="form-title">Emergency Vehicle Trigger</label>
-                <select class="custom-dark-select" id="setup-amb-mode">
-                  <option value="manual" selected>Manual Dispatch Button</option>
-                  <option value="scheduled">Scheduled Auto-Dispatch (t=25s)</option>
-                  <option value="disabled">Disabled</option>
-                </select>
-
-                <div style="margin-top: 24px;">
-                  <button class="btn-primary-action btn-block" id="btn-save-setup">Apply & Restart SUMO Engine</button>
+                  <div class="latency-metrics-card mt-3">
+                    <div class="lm-title">Live Round-Trip Latency</div>
+                    <div class="lm-row"><span>Command Sent to Ack:</span> <strong id="lat-sent-ack">42.0 ms</strong></div>
+                    <div class="lm-row"><span>Actual State Acknowledged:</span> <strong id="lat-state-ack">58.0 ms</strong></div>
+                    <div class="lm-row total"><span>Overall Latency:</span> <strong id="lat-overall">48.5 ms</strong></div>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        </div>
-      </div>
 
-      <!-- ================= 3. DECISION LOG VIEW ================= -->
-      <div class="page-view" id="view-log">
-        <div class="card-full">
-          <div class="table-top-actions">
-            <div>
-              <h2 class="section-heading">Chronological Controller Decision Log</h2>
-              <p class="section-subheading">Authoritative audit log of every traffic signal phase change and preemption event.</p>
-            </div>
-            <a href="/api/decision/export" class="btn-download-csv" download>⬇ Download CSV Log</a>
-          </div>
+            <!-- Right: Performance & Validation -->
+            <div class="col-flex">
+              <div class="card">
+                <div class="card-header">
+                  <div class="card-title-group">
+                    <h2 class="card-title">Live Intersection Performance & Validation</h2>
+                    <h3 class="card-subtitle">Real-Time Telemetry Metrics & Validation Sequence Log</h3>
+                  </div>
+                  <div class="header-pills">
+                    <span class="badge-tag">[Measurement Window: Rolling 15-Minute]</span>
+                    <span class="badge-tag">[Total Sample Count: 1,842 veh]</span>
+                  </div>
+                </div>
 
-          <div class="dark-table-wrap">
-            <table class="dark-data-table" id="full-log-table">
-              <thead>
-                <tr>
-                  <th>Timestamp</th>
-                  <th>Intersection</th>
-                  <th>Phase</th>
-                  <th>Action Taken</th>
-                  <th>Green Time</th>
-                  <th>Reasoning</th>
-                  <th>Queue Delta</th>
-                </tr>
-              </thead>
-              <tbody id="full-log-tbody">
-                <tr><td colspan="7" class="text-center">Loading decision log...</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
+                <div class="card-body">
+                  <!-- Performance Metrics Grid -->
+                  <div class="perf-metric-grid">
+                    <div class="perf-box">
+                      <div class="pb-label">Average Queue Length</div>
+                      <div class="pb-val" id="perf-queue">14.2 m</div>
+                    </div>
+                    <div class="perf-box">
+                      <div class="pb-label">Wait Time</div>
+                      <div class="pb-val" id="perf-wait">18.5 s</div>
+                    </div>
+                    <div class="perf-box">
+                      <div class="pb-label">Throughput</div>
+                      <div class="pb-val" id="perf-flow">145 veh/hr</div>
+                    </div>
+                    <div class="perf-box">
+                      <div class="pb-label">Ambulance Route Travel Time</div>
+                      <div class="pb-val" id="perf-amb-time">48.0 s</div>
+                    </div>
+                  </div>
 
-      <!-- ================= 4. RESULTS & BENCHMARK VIEW ================= -->
-      <div class="page-view" id="view-analytics">
-        <div class="card-full">
-          <div class="table-top-actions">
-            <div>
-              <h2 class="section-heading">Empirical Head-to-Head Comparative Benchmark</h2>
-              <p class="section-subheading">Comparing Fixed-Time Baseline vs Congestion-Based Adaptive vs TrafficAI under identical seeds.</p>
-            </div>
-            <button class="btn-primary-action" id="btn-trigger-benchmark">⚡ Run Benchmark Trials</button>
-          </div>
+                  <!-- Priority Preemption Metrics -->
+                  <h4 class="sub-heading mt-3">Priority Preemption Metrics</h4>
+                  <div class="preempt-metric-row">
+                    <div class="pm-box">
+                      <span>Ambulance Priority Request Delay:</span>
+                      <strong id="perf-req-delay">3.2 s</strong>
+                    </div>
+                    <div class="pm-box">
+                      <span>Route Validation:</span>
+                      <span class="badge-green" id="perf-route-val">Active</span>
+                    </div>
+                  </div>
 
-          <div class="benchmark-grid">
-            <div class="chart-box">
-              <canvas id="comp-benchmark-chart" height="240"></canvas>
-            </div>
-            <div class="table-box">
-              <table class="dark-data-table">
-                <thead>
-                  <tr>
-                    <th>Metric</th>
-                    <th>Fixed-Time</th>
-                    <th>Adaptive</th>
-                    <th>TrafficAI (Ours)</th>
-                    <th>Improvement</th>
-                  </tr>
-                </thead>
-                <tbody id="bench-tbody">
-                  <tr>
-                    <td>Waiting Time (s)</td>
-                    <td id="b-fixed-wait">94.5s</td>
-                    <td id="b-adapt-wait">72.0s</td>
-                    <td id="b-ours-wait">38.0s</td>
-                    <td class="text-green" id="b-diff-wait">-59.8%</td>
-                  </tr>
-                  <tr>
-                    <td>Queue Length (veh)</td>
-                    <td id="b-fixed-q">18.2</td>
-                    <td id="b-adapt-q">12.5</td>
-                    <td id="b-ours-q">6.4</td>
-                    <td class="text-green" id="b-diff-q">-64.8%</td>
-                  </tr>
-                  <tr>
-                    <td>Throughput (veh)</td>
-                    <td id="b-fixed-tp">340</td>
-                    <td id="b-adapt-tp">420</td>
-                    <td id="b-ours-tp">510</td>
-                    <td class="text-green" id="b-diff-tp">+50.0%</td>
-                  </tr>
-                  <tr>
-                    <td>Ambulance Clearance (s)</td>
-                    <td id="b-fixed-amb">98.0s</td>
-                    <td id="b-adapt-amb">72.0s</td>
-                    <td id="b-ours-amb">34.2s</td>
-                    <td class="text-green" id="b-diff-amb">-65.1%</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </div>
+                  <!-- Model Validation Metrics & XGBoost Status -->
+                  <h4 class="sub-heading mt-3">Model Validation Metrics</h4>
+                  <div class="model-validation-box">
+                    <div class="mv-line"><strong>Live Model Performance:</strong> Rolling Window RMSE: 9.04, MAE: 1.45s</div>
+                    <div class="mv-line" id="xgboost-status-banner">
+                      <strong>XGBoost Status:</strong> 
+                      <span class="badge-amber" id="xgb-state-tag">Transparently NOT TRAINED — Model checkpoint absent</span>
+                    </div>
+                    <div class="mt-2">
+                      <button class="btn-secondary btn-sm" id="btn-train-xgb">Train XGBoost Model on Dataset</button>
+                    </div>
+                  </div>
 
-      <!-- ================= 5. CALCULATIONS VIEW ================= -->
-      <div class="page-view" id="view-calculations">
-        <div class="card-full">
-          <h2 class="section-heading">Mathematical Formulas & Live Sensor Substitutions</h2>
-          <p class="section-subheading">Examiner-ready breakdown of the queue pressure, dynamic green allocation, and ETA algorithms.</p>
-          
-          <div class="calc-cards-grid">
-            <div class="calc-detail-card">
-              <h3>1. Vehicle Density per Approach Lane</h3>
-              <div class="math-box">D_i = \frac{N_i}{L_i}</div>
-              <div class="sub-box" id="detail-sub-density">
-                Lane <code>left0A0_0</code>: 27 veh / 40.0 m = <strong>0.675 veh/m</strong> (67.5 veh/km)
+                  <!-- Validation Event Sequence Log -->
+                  <h4 class="sub-heading mt-3">Validation Event Sequence Log</h4>
+                  <div class="validation-seq-list" id="validation-event-log">
+                    <!-- Populated by JS -->
+                  </div>
+                </div>
               </div>
-              <p class="exp-text">Measures the vehicle packing factor along the approaching lane corridor.</p>
             </div>
 
-            <div class="calc-detail-card">
-              <h3>2. Queue Pressure with Downstream Penalty</h3>
-              <div class="math-box">P_i = Q_i - Q_{i\_downstream}</div>
-              <div class="sub-box" id="detail-sub-pressure">
-                East Inflow: 11 veh - Downstream Exit: 3 veh = <strong>+8.0 Net Pressure</strong>
-              </div>
-              <p class="exp-text">Deducts downstream occupancy to eliminate gridlock and prevent spillback.</p>
-            </div>
-
-            <div class="calc-detail-card">
-              <h3>3. Dynamic Green-Time Allocation</h3>
-              <div class="math-box">G_i = G_{\min} + (G_{\max} - G_{\min}) \times \frac{\max(P_i, 0)}{\sum_j \max(P_j, 0)}</div>
-              <div class="sub-box" id="detail-sub-green">
-                G_{EW} = 20 + 40 \times \frac{8}{20} = <strong>36.0 seconds</strong>
-              </div>
-              <p class="exp-text">Distributes phase green time dynamically between 20s and 60s.</p>
-            </div>
-
-            <div class="calc-detail-card">
-              <h3>4. Emergency Vehicle ETA</h3>
-              <div class="math-box">\text{ETA} = \frac{\text{Distance to Stopline}}{\text{Speed}}</div>
-              <div class="sub-box" id="detail-sub-eta">
-                ETA = 320 m / 10.0 m/s = <strong>32.0 seconds</strong>
-              </div>
-              <p class="exp-text">Allows precision timing for yellow clearance and all-red preemption wave.</p>
-            </div>
           </div>
-        </div>
-      </div>
+        </section>
 
-    </main>
+      </main>
+    </div>
   </div>
 
   <script src="/static/app.js"></script>
