@@ -1526,26 +1526,59 @@ input:checked + .slider:before { transform: translateX(18px); }
 }
 
 /* ==========================================================================
-   MATHEMATICAL BREAKDOWN PANEL
+   MATHEMATICAL BREAKDOWN PANEL & ANIMATIC FORMULA STUDIO
    ========================================================================== */
 .math-breakdown-panel {
   background: #ffffff;
   border: 1.5px solid #cbd5e1;
-  border-radius: 10px;
-  padding: 14px 16px;
+  border-radius: 12px;
+  padding: 16px 18px;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
 }
 
 .math-panel-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.math-panel-title-group {
+  display: flex;
+  flex-direction: column;
 }
 
 .math-panel-title {
-  font-size: 13.5px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.math-panel-subtitle {
+  font-size: 11.5px;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+.math-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.math-animatic-toggle-badge {
+  font-size: 11px;
   font-weight: 700;
-  color: var(--text-primary);
+  background: #ecfdf5;
+  color: #065f46;
+  border: 1px solid #6ee7b7;
+  padding: 3px 9px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .math-panel-badge {
@@ -1560,46 +1593,448 @@ input:checked + .slider:before { transform: translateX(18px); }
 
 .math-grid-4 {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
 }
 
-.math-box {
+.math-box.animatic-card {
   background: #f8fafc;
-  border: 1px solid var(--border-light);
-  border-radius: 8px;
-  padding: 10px 12px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
+  transition: all 0.2s ease-in-out;
+  position: relative;
+  overflow: hidden;
+}
+
+.math-box.animatic-card:hover {
+  border-color: #93c5fd;
+  background: #ffffff;
+  box-shadow: 0 6px 20px rgba(37, 99, 235, 0.08);
+  transform: translateY(-2px);
+}
+
+.math-box.animatic-card.active-calculating {
+  animation: mathGlow 0.6s ease-out;
+}
+
+@keyframes mathGlow {
+  0% { box-shadow: 0 0 0 rgba(37, 99, 235, 0); border-color: #e2e8f0; }
+  50% { box-shadow: 0 0 16px rgba(37, 99, 235, 0.35); border-color: #3b82f6; }
+  100% { box-shadow: 0 0 0 rgba(37, 99, 235, 0); border-color: #cbd5e1; }
+}
+
+.mb-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.mb-step-pill {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 800;
+  background: #2563eb;
+  color: #ffffff;
+  padding: 1px 6px;
+  border-radius: 4px;
+  text-transform: uppercase;
 }
 
 .mb-title {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
-  color: var(--text-primary);
+  color: #1e293b;
 }
 
-.mb-formula {
-  margin: 4px 0 8px 0;
-}
-
-.mb-formula code {
+/* Animatic Equation Display with Fraction */
+.mb-formula-animatic {
+  background: #0f172a;
+  color: #38bdf8;
+  border-radius: 8px;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-family: var(--font-mono);
-  font-size: 10.5px;
-  background: #e2e8f0;
-  padding: 2px 5px;
-  border-radius: 4px;
-  color: #0f172a;
+  font-size: 11.5px;
+  margin-bottom: 10px;
+  border: 1px solid #1e293b;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
 }
 
-.mb-content {
-  font-family: var(--font-mono);
+.math-lhs {
+  font-weight: 700;
+  color: #38bdf8;
+}
+
+.animatic-frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  padding: 0 4px;
+}
+
+.animatic-frac .num {
   font-size: 11px;
-  color: var(--text-secondary);
+  line-height: 1.1;
+  color: #f1f5f9;
+  padding-bottom: 2px;
+  text-align: center;
+}
+
+.animatic-frac .num small, .animatic-frac .den small {
+  font-size: 8.5px;
+  color: #94a3b8;
+  margin-left: 2px;
+}
+
+.animatic-frac .bar {
+  width: 100%;
+  height: 1.5px;
+  background: #38bdf8;
+  border-radius: 1px;
+}
+
+.animatic-frac .den {
+  font-size: 11px;
+  line-height: 1.1;
+  color: #cbd5e1;
+  padding-top: 2px;
+  text-align: center;
+}
+
+.math-unit {
+  font-size: 10px;
+  color: #94a3b8;
+  margin-left: auto;
+}
+
+.math-sigma-symbol {
+  font-size: 16px;
+  font-weight: 900;
+  color: #a855f7;
+}
+
+.math-terms {
+  color: #f8fafc;
+  font-size: 11px;
+}
+
+/* Step Rows Inside Each Box */
+.animatic-step-row {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 6px 8px;
+  margin-bottom: 6px;
   display: flex;
   flex-direction: column;
   gap: 4px;
+  transition: all 0.15s ease;
+}
+
+.animatic-step-row:hover {
+  border-color: #cbd5e1;
+  background: #fdfdfd;
+}
+
+.asr-top-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.asr-approach-badge {
+  font-size: 10px;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  padding: 2px 6px;
+  border-radius: 4px;
+  text-transform: uppercase;
+}
+
+.asr-approach-badge.north { background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; }
+.asr-approach-badge.south { background: #ccfbf1; color: #0f766e; border: 1px solid #5eead4; }
+.asr-approach-badge.east { background: #ffedd5; color: #c2410c; border: 1px solid #fdba74; }
+.asr-approach-badge.west { background: #f3e8ff; color: #7e22ce; border: 1px solid #d8b4fe; }
+
+.asr-math-equation {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: #334155;
+  flex-wrap: wrap;
+}
+
+.mini-frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  padding: 0 2px;
+}
+
+.mini-frac .m-num { font-size: 9.5px; line-height: 1; color: #0f172a; }
+.mini-frac .m-bar { width: 100%; height: 1px; background: #64748b; }
+.mini-frac .m-den { font-size: 9.5px; line-height: 1; color: #64748b; }
+
+.asr-arrow {
+  color: #94a3b8;
+  font-size: 10px;
+}
+
+.asr-val {
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.asr-val.highlight {
+  color: #2563eb;
+}
+
+.asr-val.low { color: #059669; }
+.asr-val.med { color: #d97706; }
+.asr-val.high { color: #dc2626; }
+
+.asr-pct-tag {
+  font-size: 9.5px;
+  font-weight: 600;
+  padding: 1px 5px;
+  border-radius: 3px;
+  margin-left: auto;
+}
+
+.asr-pct-tag.low { background: #ecfdf5; color: #065f46; }
+.asr-pct-tag.med { background: #fef3c7; color: #92400e; }
+.asr-pct-tag.high { background: #fee2e2; color: #991b1b; }
+
+.asr-meter-track {
+  width: 100%;
+  height: 4px;
+  background: #e2e8f0;
+  border-radius: 2px;
+  overflow: hidden;
+  margin-top: 2px;
+}
+
+.asr-meter-fill {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.asr-meter-fill.low { background: linear-gradient(90deg, #34d399, #10b981); }
+.asr-meter-fill.med { background: linear-gradient(90deg, #fbbf24, #f59e0b); }
+.asr-meter-fill.high { background: linear-gradient(90deg, #f87171, #ef4444); }
+
+/* Competing Phase Score Cards */
+.phase-score-item {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 6px 10px;
+  margin-bottom: 6px;
+  transition: all 0.2s ease;
+}
+
+.phase-score-item.winner {
+  border-color: #10b981;
+  background: #f0fdf4;
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.15);
+}
+
+.psi-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.psi-name {
+  font-size: 11px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.psi-score {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.phase-score-item.winner .psi-score {
+  color: #059669;
+}
+
+.psi-winner-badge {
+  font-size: 9.5px;
+  font-weight: 800;
+  background: #10b981;
+  color: #ffffff;
+  padding: 1px 6px;
+  border-radius: 3px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.psi-formula-line {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: #64748b;
+}
+
+/* Green Time Steps Card */
+.green-step-box {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 7px 10px;
+  margin-bottom: 6px;
+  font-size: 11px;
   line-height: 1.45;
+}
+
+.gsb-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 3px;
+}
+
+.gsb-lbl {
+  color: #475569;
+  font-weight: 600;
+}
+
+.gsb-val {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.gsb-check {
+  font-size: 10px;
+  color: #059669;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: #ecfdf5;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+/* ==========================================================================
+   ANIMATIC FORMULA STUDIO IN VIEW-ANALYSIS
+   ========================================================================== */
+.animatic-formula-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.afg-card {
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  transition: all 0.2s ease;
+}
+
+.afg-card:hover {
+  border-color: #93c5fd;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.08);
+}
+
+.afg-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.afg-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.afg-tag {
+  font-size: 9.5px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  background: #eff6ff;
+  color: #2563eb;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid #bfdbfe;
+}
+
+.afg-math-display {
+  background: #0f172a;
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: #38bdf8;
+  border-left: 3px solid #38bdf8;
+}
+
+.afg-substituted {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #334155;
+  line-height: 1.45;
+}
+
+.afg-substituted strong {
+  color: #0f172a;
+}
+
+.afg-meter-bar {
+  width: 100%;
+  height: 6px;
+  background: #e2e8f0;
+  border-radius: 3px;
+  overflow: hidden;
+  margin-top: 8px;
+}
+
+.afg-meter-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #3b82f6, #2563eb);
+  border-radius: 3px;
+  transition: width 0.5s ease;
+}
+
+/* KaTeX custom overrides */
+.katex-display {
+  margin: 6px 0 !important;
+}
+
+.katex {
+  font-size: 1.05em !important;
 }
 
 /* ==========================================================================

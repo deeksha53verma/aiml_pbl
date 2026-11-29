@@ -9,6 +9,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- KaTeX for Textbook-Quality Mathematical Typography & Animated Formulas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
 </head>
 <body class="theme-light">
   <div class="app-shell">
@@ -295,42 +299,92 @@
                 </div>
               </div>
 
-              <!-- Mathematical Calculation Engine Breakdown -->
+              <!-- Mathematical Calculation Engine Breakdown (ANIMATIC VISUAL STUDIO) -->
               <div class="math-breakdown-panel mt-3">
                 <div class="math-panel-header">
-                  <span class="math-panel-title">🧮 What AI is Using to Calculate (Step-by-Step Mathematical Arithmetic)</span>
-                  <span class="math-panel-badge">Explainable Decision Trace</span>
+                  <div class="math-panel-title-group">
+                    <span class="math-panel-title">🧮 What AI is Using to Calculate (Step-by-Step Mathematical Arithmetic)</span>
+                    <span class="math-panel-subtitle">Dynamic fractions, substituted approach variables, and live saturation gauges</span>
+                  </div>
+                  <div class="math-header-actions">
+                    <span class="math-animatic-toggle-badge"><span class="pulse-spark">⚡</span> Animatic Live Math</span>
+                    <span class="math-panel-badge">Explainable Decision Trace</span>
+                  </div>
                 </div>
                 <div class="math-grid-4">
-                  <div class="math-box">
-                    <div class="mb-title">1. Spatial Density Formula</div>
-                    <div class="mb-formula"><code>D_i = N_i / L_i (veh/m)</code></div>
-                    <div class="mb-content" id="math-density-content">
-                      <div>Calculating density values...</div>
+                  <!-- BOX 1: SPATIAL DENSITY -->
+                  <div class="math-box animatic-card" id="mbox-density">
+                    <div class="mb-header">
+                      <span class="mb-step-pill">Formula 1</span>
+                      <div class="mb-title">Spatial Vehicle Density</div>
+                    </div>
+                    <div class="mb-formula-animatic">
+                      <span class="math-lhs">D_i =</span>
+                      <span class="animatic-frac">
+                        <span class="num">N_i <small>(veh)</small></span>
+                        <span class="bar"></span>
+                        <span class="den">L_i <small>(225m)</small></span>
+                      </span>
+                      <span class="math-unit">veh/m</span>
+                    </div>
+                    <div class="mb-content-wrap" id="math-density-content">
+                      <div class="math-loading-shimmer">Calculating approach densities...</div>
                     </div>
                   </div>
 
-                  <div class="math-box">
-                    <div class="mb-title">2. Capacity & Queue Ratio</div>
-                    <div class="mb-formula"><code>C_i = 32 veh | R_i = Q_i / C_i</code></div>
-                    <div class="mb-content" id="math-ratio-content">
-                      <div>Calculating queue ratios...</div>
+                  <!-- BOX 2: CAPACITY & QUEUE RATIO -->
+                  <div class="math-box animatic-card" id="mbox-ratio">
+                    <div class="mb-header">
+                      <span class="mb-step-pill">Formula 2</span>
+                      <div class="mb-title">Storage Capacity & Queue Ratio</div>
+                    </div>
+                    <div class="mb-formula-animatic">
+                      <span class="math-lhs">R_i =</span>
+                      <span class="animatic-frac">
+                        <span class="num">Q_i <small>(Queue)</small></span>
+                        <span class="bar"></span>
+                        <span class="den">C_i <small>(32 veh)</small></span>
+                      </span>
+                      <span class="math-unit">ratio</span>
+                    </div>
+                    <div class="mb-content-wrap" id="math-ratio-content">
+                      <div class="math-loading-shimmer">Calculating capacity & ratios...</div>
                     </div>
                   </div>
 
-                  <div class="math-box">
-                    <div class="mb-title">3. Max Pressure Phase Scores</div>
-                    <div class="mb-formula"><code>P_p = sum(w_ij * (Q_i - Q_j))</code></div>
-                    <div class="mb-content" id="math-pressure-content">
-                      <div>Calculating phase pressures...</div>
+                  <!-- BOX 3: MAX PRESSURE SCORING -->
+                  <div class="math-box animatic-card" id="mbox-pressure">
+                    <div class="mb-header">
+                      <span class="mb-step-pill">Formula 3</span>
+                      <div class="mb-title">Max Pressure Phase Scores</div>
+                    </div>
+                    <div class="mb-formula-animatic">
+                      <span class="math-lhs">P_p =</span>
+                      <span class="math-sigma-symbol">∑</span>
+                      <span class="math-terms">w_ij · (Q_in − Q_down)</span>
+                    </div>
+                    <div class="mb-content-wrap" id="math-pressure-content">
+                      <div class="math-loading-shimmer">Computing pressure differentials...</div>
                     </div>
                   </div>
 
-                  <div class="math-box">
-                    <div class="mb-title">4. Green Duration & Safety Guardrails</div>
-                    <div class="mb-formula"><code>T_g = T_min + delta_T * (P_c / P_tot)</code></div>
-                    <div class="mb-content" id="math-green-content">
-                      <div>Calculating green duration...</div>
+                  <!-- BOX 4: GREEN DURATION & SAFETY -->
+                  <div class="math-box animatic-card" id="mbox-green">
+                    <div class="mb-header">
+                      <span class="mb-step-pill">Formula 4</span>
+                      <div class="mb-title">Dynamic Bounded Green Time</div>
+                    </div>
+                    <div class="mb-formula-animatic">
+                      <span class="math-lhs">T_g =</span>
+                      <span class="math-terms">T_min + ΔT ·</span>
+                      <span class="animatic-frac">
+                        <span class="num">P_c</span>
+                        <span class="bar"></span>
+                        <span class="den">P_tot</span>
+                      </span>
+                    </div>
+                    <div class="mb-content-wrap" id="math-green-content">
+                      <div class="math-loading-shimmer">Evaluating green duration & clearances...</div>
                     </div>
                   </div>
                 </div>
@@ -778,7 +832,7 @@
                     <div class="t-row"><span class="t-lbl">Current Speed:</span> <span id="amb-disp-speed">64.0 km/h</span></div>
                     <div class="t-row"><span class="t-lbl">GPS Coordinates:</span> <span id="amb-disp-gps">12.9716° N, 77.5946° E</span></div>
                     <div class="t-row"><span class="t-lbl">Target Destination:</span> <span id="amb-disp-dest">St. Johns Hospital (Trauma Center)</span></div>
-                    <div class="t-row formula"><span class="t-lbl">Route ETA Formula:</span> <code>ETA_route = sum(d_k / v_k) = (140m / 64km/h) + ... = 48.2 s</code></div>
+                    <div class="t-row formula"><span class="t-lbl">Route ETA Formula:</span> <span class="math-display-inline">$$\text{ETA}_{\text{route}} = \sum_{k=1}^n \frac{d_k}{v_k} = \frac{140\text{m}}{17.78\text{m/s}} + \dots = 48.2\text{s}$$</span></div>
                   </div>
 
                   <!-- Live Road-Segment Intersection Diagram (STATIC PHOTO) -->
@@ -971,8 +1025,8 @@
 
                 <div class="model-section-block">
                   <h4 class="msb-title">Mathematical Formulation & Loss Function:</h4>
-                  <div class="model-math-box">
-                    <code>\mathcal{L}_{\text{YOLO}} = \lambda_{\text{box}} \mathcal{L}_{\text{CIoU}} + \lambda_{\text{cls}} \mathcal{L}_{\text{BCE}} + \lambda_{\text{dfl}} \mathcal{L}_{\text{DFL}}</code>
+                  <div class="model-math-box animatic-math-box">
+                    $$\mathcal{L}_{\text{YOLO}} = \lambda_{\text{box}} \mathcal{L}_{\text{CIoU}} + \lambda_{\text{cls}} \mathcal{L}_{\text{BCE}} + \lambda_{\text{dfl}} \mathcal{L}_{\text{DFL}}$$
                   </div>
                   <ul class="msb-list">
                     <li><strong>Complete IoU (CIoU) Loss:</strong> Accounts for overlap area, central point distance, and aspect ratio discrepancies between predicted and ground-truth boxes.</li>
@@ -1011,7 +1065,10 @@
                 </div>
 
                 <div class="model-section-block">
-                  <h4 class="msb-title">Key Innovation: Two-Stage Association Algorithm:</h4>
+                  <h4 class="msb-title">State Transition & Two-Stage Association Algorithm:</h4>
+                  <div class="model-math-box animatic-math-box">
+                    $$\mathbf{x}_{k|k-1} = \mathbf{F}\mathbf{x}_{k-1|k-1}, \quad \mathbf{P}_{k|k-1} = \mathbf{F}\mathbf{P}_{k-1|k-1}\mathbf{F}^T + \mathbf{Q}$$
+                  </div>
                   <ul class="msb-list">
                     <li><strong>Stage 1 (High-Score Matching):</strong> Associates high-confidence detections ($s_i \ge 0.6$) with existing active tracklets using the Hungarian algorithm based on bounding box IoU distance.</li>
                     <li><strong>Stage 2 (Low-Score Recovery):</strong> Instead of discarding low-confidence detections ($0.1 \le s_i < 0.6$), ByteTrack matches remaining unassigned tracklets with these lower-score detections, successfully preserving tracks across heavy vehicle occlusions (e.g. a car temporarily blocked behind a bus).</li>
@@ -1049,14 +1106,14 @@
 
                 <div class="model-section-block">
                   <h4 class="msb-title">Mathematical Formula & Lyapunov Drift Guarantee:</h4>
-                  <div class="model-math-box">
-                    <code>P_p = \sum_{(i,j) \in p} w_{ij} \left( Q_i - Q_j \right)</code>
+                  <div class="model-math-box animatic-math-box">
+                    $$P_p = \sum_{(i,j) \in p} w_{ij} \left( Q_i - Q_j \right)$$
                   </div>
                   <p class="msb-text mt-1">
                     Under Lyapunov function $L(\mathbf{Q}) = \frac{1}{2} \sum_i Q_i^2$, selecting the phase that maximizes $P_p$ guarantees negative expected drift:
                   </p>
-                  <div class="model-math-box">
-                    <code>\Delta L(\mathbf{Q}(t)) = \mathbb{E}\left[ L(\mathbf{Q}(t+1)) - L(\mathbf{Q}(t)) \mid \mathbf{Q}(t) \right] \le -\epsilon \sum_i Q_i + B</code>
+                  <div class="model-math-box animatic-math-box">
+                    $$\Delta L(\mathbf{Q}(t)) = \mathbb{E}\left[ L(\mathbf{Q}(t+1)) - L(\mathbf{Q}(t)) \mid \mathbf{Q}(t) \right] \le -\epsilon \sum_i Q_i + B$$
                   </div>
                   <p class="msb-text mt-1">
                     This mathematically guarantees that queues remain bounded and stable over time without needing pre-programmed historical timing plans.
@@ -1094,8 +1151,8 @@
 
                 <div class="model-section-block">
                   <h4 class="msb-title">Objective Function & Regularization:</h4>
-                  <div class="model-math-box">
-                    <code>\mathcal{L}^{(t)} = \sum_{i=1}^n \left[ g_i f_t(\mathbf{x}_i) + \frac{1}{2} h_i f_t^2(\mathbf{x}_i) \right] + \gamma T + \frac{1}{2} \lambda \sum_{j=1}^T w_j^2</code>
+                  <div class="model-math-box animatic-math-box">
+                    $$\mathcal{L}^{(t)} = \sum_{i=1}^n \left[ g_i f_t(\mathbf{x}_i) + \frac{1}{2} h_i f_t^2(\mathbf{x}_i) \right] + \gamma T + \frac{1}{2} \lambda \sum_{j=1}^T w_j^2$$
                   </div>
                   <p class="msb-text mt-1">
                     Where $g_i$ and $h_i$ are the first and second-order gradient statistics of the loss function. When uncalibrated, TrafficAI transparently marks XGBoost as NOT TRAINED, adhering strictly to engineering honesty standards.
@@ -1133,10 +1190,13 @@
 
                 <div class="model-section-block">
                   <h4 class="msb-title">Enforced Safety Rules & Clearances:</h4>
+                  <div class="model-math-box animatic-math-box">
+                    $$Y = t_{\text{reaction}} + \frac{v}{2a + 2gG} = 1.0 + \frac{16.67}{2(3.0) + 0} = 3.8\text{s} \approx 4.0\text{s}, \quad R = \frac{W + L_{\text{veh}}}{v} = 2.0\text{s}$$
+                  </div>
                   <ul class="msb-list">
                     <li><strong>Dual-Ring Conflict Exclusion:</strong> Dual-ring matrix guarantees that conflicting vehicle movements (e.g. North Thru vs. West Thru) can NEVER receive concurrent green indications.</li>
-                    <li><strong>Kinematic Yellow Clearance:</strong> $Y = t_{\text{reaction}} + \frac{v}{2a + 2gG} = 1.0 + \frac{16.67}{2(3.0) + 0} = 3.8\text{s} \approx 4.0\text{s}$. Eliminates the driver "dilemma zone".</li>
-                    <li><strong>All-Red Clearance:</strong> $R = \frac{W + L_{\text{veh}}}{v} = \frac{25 + 5}{16.67} = 1.8\text{s} \approx 2.0\text{s}$ clears the physical intersection before cross traffic proceeds.</li>
+                    <li><strong>Kinematic Yellow Clearance:</strong> Eliminates the driver "dilemma zone".</li>
+                    <li><strong>All-Red Clearance:</strong> Clears the physical intersection before cross traffic proceeds.</li>
                     <li><strong>Pedestrian Crossing Guarantee:</strong> $T_{\text{ped}} = \frac{W_{\text{cross}}}{v_{\text{walk}}} = \frac{25\text{m}}{1.0\text{ m/s}} + 3\text{s} = 28.0\text{s}$ minimum clearance time.</li>
                   </ul>
                 </div>
@@ -1168,6 +1228,9 @@
                   <p class="msb-text">
                     Monitors authenticated Computer-Aided Dispatch (CAD) GPS streams for active emergency vehicles (e.g. <code>AMB-73</code>). Calculates true road network travel time across consecutive street segments rather than misleading Euclidean straight-line distance. Schedules green corridor preemption at $T-12\text{s}$ so conflicting traffic safely transitions through yellow/all-red without sudden, dangerous stops.
                   </p>
+                  <div class="model-math-box animatic-math-box mt-2">
+                    $$\text{ETA}_{\text{route}} = \sum_{k=1}^n \frac{d_k}{v_k} = \frac{140\text{m}}{17.78\text{m/s}} + \frac{220\text{m}}{16.11\text{m/s}} + \dots = 48.2\text{s}$$
+                  </div>
                 </div>
               </div>
             </div>

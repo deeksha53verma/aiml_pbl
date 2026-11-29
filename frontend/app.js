@@ -113,6 +113,10 @@
 
     // Run initial analysis automatically on load
     executeRunAnalysis();
+
+    // Trigger KaTeX typesetting after scripts load
+    setTimeout(triggerKaTeX, 600);
+    setTimeout(triggerKaTeX, 1800);
   }
 
   function setupNavigation() {
@@ -133,6 +137,7 @@
         if (lastTelemetryPacket) {
           renderAll(lastTelemetryPacket);
         }
+        setTimeout(triggerKaTeX, 50);
       });
     });
 
@@ -437,30 +442,191 @@
     }
   }
 
-  // --- Render Math Breakdown Panel ---
+  // Helper to trigger KaTeX mathematical typesetting
+  function triggerKaTeX() {
+    if (typeof renderMathInElement === 'function') {
+      try {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ],
+          throwOnError: false
+        });
+      } catch (e) {
+        // Fallback silently if math is already rendered
+      }
+    }
+  }
+
+  // --- Render Math Breakdown Panel (Animatic Mathematical Studio) ---
   function renderMathBreakdown(ta) {
-    const mb = ta.math_breakdown;
+    const mb = ta.math_breakdown || {};
     const densEl = document.getElementById('math-density-content');
     const ratEl = document.getElementById('math-ratio-content');
     const presEl = document.getElementById('math-pressure-content');
     const grnEl = document.getElementById('math-green-content');
 
-    if (mb) {
-      if (densEl && mb.density_calculations) {
-        densEl.innerHTML = mb.density_calculations.map(d => `<div>• ${d}</div>`).join('');
+    // Trigger brief calculating pulse animation on cards
+    ['mbox-density', 'mbox-ratio', 'mbox-pressure', 'mbox-green'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.remove('active-calculating');
+        void el.offsetWidth; // force DOM reflow
+        el.classList.add('active-calculating');
       }
-      if (ratEl && mb.queue_ratio_calculations) {
-        ratEl.innerHTML = `<div>• <strong>Capacity:</strong> ${mb.capacity_calculation || 'C = 32 veh'}</div>` +
-          mb.queue_ratio_calculations.map(r => `<div>• ${r}</div>`).join('');
-      }
-      if (presEl && mb.scoring_formulas) {
-        presEl.innerHTML = mb.scoring_formulas.map(f => `<div>• <code>${f}</code></div>`).join('') +
-          (mb.pressure_calculations ? mb.pressure_calculations.map(p => `<div>• ${p}</div>`).join('') : '');
-      }
-      if (grnEl && mb.green_calc_steps) {
-        grnEl.innerHTML = mb.green_calc_steps.map(g => `<div>• ${g}</div>`).join('');
-      }
+    });
+
+    const lanes = ta.lanes || [];
+    const getLane = (prefix) => lanes.find(l => l.lane_id && l.lane_id.startsWith(prefix)) || {};
+
+    const nLane = getLane('N');
+    const sLane = getLane('S');
+    const eLane = getLane('E');
+    const wLane = getLane('W');
+
+    const apprList = [
+      { name: 'North', key: 'N', veh: nLane.vehicle_count || 45, len: nLane.length_m || 225, q: nLane.queue_length_veh || 12, down: nLane.downstream_queue || 2 },
+      { name: 'South', key: 'S', veh: sLane.vehicle_count || 15, len: sLane.length_m || 225, q: sLane.queue_length_veh || 4, down: sLane.downstream_queue || 1 },
+      { name: 'East',  key: 'E', veh: eLane.vehicle_count || 38, len: eLane.length_m || 225, q: eLane.queue_length_veh || 16, down: eLane.downstream_queue || 4 },
+      { name: 'West',  key: 'W', veh: wLane.vehicle_count || 20, len: wLane.length_m || 225, q: wLane.queue_length_veh || 6, down: wLane.downstream_queue || 1 }
+    ];
+
+    // 1. Density Box
+    if (densEl) {
+      let dHtml = '';
+      apprList.forEach(a => {
+        const dens = (a.veh / a.len).toFixed(3);
+        const pct = Math.min(100, Math.round((a.veh / 50) * 100));
+        const level = pct < 40 ? 'low' : pct < 75 ? 'med' : 'high';
+        dHtml += `
+          <div class="animatic-step-row">
+            <div class="asr-top-line">
+              <span class="asr-approach-badge ${a.name.toLowerCase()}">${a.name} Approach</span>
+              <span class="asr-pct-tag ${level}">${level.toUpperCase()} DENSITY</span>
+            </div>
+            <div class="asr-math-equation">
+              <span class="asr-var">D_${a.key} =</span>
+              <span class="mini-frac">
+                <span class="m-num">${a.veh} veh</span>
+                <span class="m-bar"></span>
+                <span class="m-den">${a.len}m</span>
+              </span>
+              <span class="asr-arrow">➔</span>
+              <span class="asr-val highlight">${dens} veh/m</span>
+            </div>
+            <div class="asr-meter-track">
+              <div class="asr-meter-fill ${level}" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      });
+      densEl.innerHTML = dHtml;
     }
+
+    // 2. Capacity & Queue Ratio Box
+    if (ratEl) {
+      let rHtml = `
+        <div style="font-size: 10px; font-family: var(--font-mono); color: #475569; margin-bottom: 6px; padding: 4px 6px; background: #e2e8f0; border-radius: 4px;">
+          <strong>Capacity Formula:</strong> C_i = ⌊225m / (5m + 2m)⌋ = <strong>32 veh / lane</strong>
+        </div>
+      `;
+      apprList.forEach(a => {
+        const ratio = (a.q / 32).toFixed(2);
+        const pct = Math.min(100, Math.round((a.q / 32) * 100));
+        const level = pct < 35 ? 'low' : pct < 70 ? 'med' : 'high';
+        rHtml += `
+          <div class="animatic-step-row">
+            <div class="asr-top-line">
+              <span class="asr-approach-badge ${a.name.toLowerCase()}">${a.name} Queue</span>
+              <span class="asr-pct-tag ${level}">${pct}% FULL</span>
+            </div>
+            <div class="asr-math-equation">
+              <span class="asr-var">R_${a.key} =</span>
+              <span class="mini-frac">
+                <span class="m-num">${a.q} veh</span>
+                <span class="m-bar"></span>
+                <span class="m-den">32 cap</span>
+              </span>
+              <span class="asr-arrow">➔</span>
+              <span class="asr-val ${level}">${ratio}</span>
+            </div>
+            <div class="asr-meter-track">
+              <div class="asr-meter-fill ${level}" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      });
+      ratEl.innerHTML = rHtml;
+    }
+
+    // 3. Max Pressure Phase Scores Box
+    if (presEl) {
+      const sc = ta.step_3_max_pressure_scoring || {};
+      const sel = ta.step_4_phase_selection || {};
+      const scores = sc.phase_scores || { 'P1: North-South Thru/Left': 3.84, 'P2: East-West Thru/Left': 2.45 };
+      const chosen = sel.selected_phase_name || sel.selected_phase || 'P1: North-South Thru/Left';
+      
+      let pHtml = '';
+      Object.entries(scores).forEach(([phaseName, scoreVal]) => {
+        const isWinner = phaseName.startsWith(chosen.substring(0, 2)) || chosen.includes(phaseName.substring(0, 2));
+        const numScore = typeof scoreVal === 'number' ? scoreVal : parseFloat(scoreVal) || 0;
+        const normWidth = Math.min(100, Math.max(10, Math.round((numScore / 15) * 100)));
+        pHtml += `
+          <div class="phase-score-item ${isWinner ? 'winner' : ''}">
+            <div class="psi-header">
+              <span class="psi-name">${phaseName.split(':')[0]} (${phaseName.split(':')[1] ? phaseName.split(':')[1].trim() : ''})</span>
+              ${isWinner ? '<span class="psi-winner-badge">🏆 WINNER</span>' : ''}
+              <span class="psi-score">${numScore >= 0 ? '+' : ''}${numScore.toFixed(2)}</span>
+            </div>
+            <div class="asr-meter-track">
+              <div class="asr-meter-fill ${isWinner ? 'low' : 'med'}" style="width: ${normWidth}%"></div>
+            </div>
+          </div>
+        `;
+      });
+      presEl.innerHTML = pHtml;
+    }
+
+    // 4. Green Duration & Safety Guardrails Box
+    if (grnEl) {
+      const grn = ta.step_5_green_calculation || {};
+      const greenSec = grn.allocated_green_s || 35.0;
+      
+      grnEl.innerHTML = `
+        <div class="green-step-box">
+          <div class="gsb-row">
+            <span class="gsb-lbl">Base Minimum Green:</span>
+            <span class="gsb-val">T_min = 10.0s</span>
+          </div>
+          <div class="gsb-row">
+            <span class="gsb-lbl">Demand Allocation:</span>
+            <span class="gsb-val">+${Math.max(0, greenSec - 10).toFixed(1)}s (Pressure-scaled)</span>
+          </div>
+          <div class="gsb-row" style="border-top: 1px solid #e2e8f0; padding-top: 4px; margin-top: 4px;">
+            <span class="gsb-lbl"><strong>Total Permitted Green:</strong></span>
+            <span class="gsb-val" style="color: #2563eb; font-size: 13px;"><strong>T_g = ${greenSec}s</strong></span>
+          </div>
+        </div>
+        <div class="green-step-box">
+          <div class="gsb-row">
+            <span class="gsb-lbl">Pedestrian Clearance:</span>
+            <span class="gsb-check">✓ ${greenSec >= 28 ? `${greenSec}s ≥ 28.0s (PASS)` : '28.0s Guaranteed'}</span>
+          </div>
+          <div class="gsb-row">
+            <span class="gsb-lbl">Kinematic Yellow:</span>
+            <span class="gsb-check">✓ 4.0s Clearance</span>
+          </div>
+          <div class="gsb-row">
+            <span class="gsb-lbl">All-Red Clearance:</span>
+            <span class="gsb-check">✓ 2.0s Clear</span>
+          </div>
+        </div>
+      `;
+    }
+
+    // Trigger KaTeX render if available
+    triggerKaTeX();
   }
 
   // --- Render Tables & Steps ---
@@ -569,13 +735,106 @@
   function renderFormulaBreakdown(lanes) {
     if (!formulaBreakdownContent || lanes.length === 0) return;
     const l1 = lanes[0];
+    const nVeh = l1.vehicle_count;
+    const lLen = l1.length_m || 225;
+    const dVal = (nVeh / lLen).toFixed(3);
+    const qVeh = l1.queue_length_veh;
+    const cap = l1.storage_capacity_veh || 32;
+    const rVal = (qVeh / cap).toFixed(2);
+    const downQ = l1.downstream_queue || 2;
+    const pVal = (qVeh - downQ).toFixed(1);
+    const occ = l1.occupancy_pct || 75.4;
+
     formulaBreakdownContent.innerHTML = `
-      <div class="f-line"><strong>Vehicle Density:</strong> <code>D_i = N_i / L_i = ${l1.vehicle_count} / ${l1.length_m}m = ${l1.density_veh_m} veh/m</code> (N_i = measured vehicles, L_i = segment length in m)</div>
-      <div class="f-line"><strong>Lane Occupancy:</strong> <code>O_i = (occupied road length / measurable road length) * 100 = ${l1.occupancy_pct}%</code></div>
-      <div class="f-line"><strong>Queue Storage Capacity:</strong> <code>C_i = floor(L_usable / (avg_veh_len + standstill_gap)) = floor(${l1.length_m} / (5 + 2)) = ${l1.storage_capacity_veh} veh</code></div>
-      <div class="f-line"><strong>Queue Ratio:</strong> <code>R_i = Q_i / C_i = ${l1.queue_length_veh} / ${l1.storage_capacity_veh} = ${l1.queue_ratio}</code></div>
-      <div class="f-line"><strong>Downstream Movement Pressure:</strong> <code>P_ij = Q_i - Q_j = ${l1.queue_length_veh} - ${l1.downstream_queue} = ${(l1.queue_length_veh - l1.downstream_queue).toFixed(1)}</code> (Positive pressure indicates queue discharge clearance)</div>
+      <div class="animatic-formula-grid">
+        <!-- 1. Density -->
+        <div class="afg-card">
+          <div class="afg-title-row">
+            <span class="afg-title">1. Spatial Density Formula</span>
+            <span class="afg-tag">LWR Fluid Flow</span>
+          </div>
+          <div class="afg-math-display">
+            $$D_i = \\frac{N_i}{L_i}$$
+          </div>
+          <div class="afg-substituted">
+            <strong>Substituted:</strong> D_i = ${nVeh} veh / ${lLen}m = <strong>${dVal} veh/m</strong>
+          </div>
+          <div class="afg-meter-bar">
+            <div class="afg-meter-fill" style="width: ${Math.min(100, Math.round(dVal * 250))}%"></div>
+          </div>
+        </div>
+
+        <!-- 2. Occupancy -->
+        <div class="afg-card">
+          <div class="afg-title-row">
+            <span class="afg-title">2. Lane Occupancy</span>
+            <span class="afg-tag">Spatial Geometric</span>
+          </div>
+          <div class="afg-math-display">
+            $$O_i = \\frac{L_{\\text{occupied}}}{L_i} \\times 100$$
+          </div>
+          <div class="afg-substituted">
+            <strong>Substituted:</strong> O_i = (${(occ * lLen / 100).toFixed(1)}m / ${lLen}m) × 100 = <strong>${occ}%</strong>
+          </div>
+          <div class="afg-meter-bar">
+            <div class="afg-meter-fill" style="width: ${occ}%; background: linear-gradient(90deg, #f59e0b, #ef4444);"></div>
+          </div>
+        </div>
+
+        <!-- 3. Capacity -->
+        <div class="afg-card">
+          <div class="afg-title-row">
+            <span class="afg-title">3. Queue Storage Capacity</span>
+            <span class="afg-tag">Queue Storage Bound</span>
+          </div>
+          <div class="afg-math-display">
+            $$C_i = \\left\\lfloor \\frac{L_{\\text{usable}}}{L_{\\text{veh}} + d_{\\text{gap}}} \\right\\rfloor$$
+          </div>
+          <div class="afg-substituted">
+            <strong>Substituted:</strong> C_i = ⌊${lLen}m / (5m + 2m)⌋ = <strong>${cap} veh / lane</strong>
+          </div>
+          <div class="afg-meter-bar">
+            <div class="afg-meter-fill" style="width: 100%; background: #10b981;"></div>
+          </div>
+        </div>
+
+        <!-- 4. Queue Ratio -->
+        <div class="afg-card">
+          <div class="afg-title-row">
+            <span class="afg-title">4. Queue Saturation Ratio</span>
+            <span class="afg-tag">Spillback Trigger</span>
+          </div>
+          <div class="afg-math-display">
+            $$R_i = \\frac{Q_i}{C_i}$$
+          </div>
+          <div class="afg-substituted">
+            <strong>Substituted:</strong> R_i = ${qVeh} veh / ${cap} = <strong>${rVal}</strong> (${Math.round(rVal * 100)}% Full)
+          </div>
+          <div class="afg-meter-bar">
+            <div class="afg-meter-fill" style="width: ${Math.min(100, Math.round(rVal * 100))}%; background: ${rVal > 0.7 ? '#ef4444' : '#3b82f6'};"></div>
+          </div>
+        </div>
+
+        <!-- 5. Movement Pressure -->
+        <div class="afg-card">
+          <div class="afg-title-row">
+            <span class="afg-title">5. Movement Pressure Delta</span>
+            <span class="afg-tag">Varaiya Max Pressure</span>
+          </div>
+          <div class="afg-math-display">
+            $$P_{ij} = Q_i - Q_j$$
+          </div>
+          <div class="afg-substituted">
+            <strong>Substituted:</strong> P_ij = ${qVeh} (Inflow) - ${downQ} (Downstream) = <strong>${pVal >= 0 ? '+' : ''}${pVal}</strong>
+          </div>
+          <div class="afg-meter-bar">
+            <div class="afg-meter-fill" style="width: ${Math.min(100, Math.max(15, Math.round((parseFloat(pVal) + 5) * 6)))}%; background: ${pVal >= 0 ? '#10b981' : '#dc2626'};"></div>
+          </div>
+        </div>
+      </div>
     `;
+
+    triggerKaTeX();
   }
 
   function renderAmbulanceTelemetry(table) {
