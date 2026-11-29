@@ -137,11 +137,12 @@
                 <h3 class="card-subtitle">Adjust vehicle counts, queue lengths, downstream spillovers, or ambulance priority and click "Run Analysis" to evaluate the adaptive traffic controller.</h3>
               </div>
               <div class="preset-pill-group">
-                <button type="button" class="preset-btn" data-preset="default">Default Rush Hour</button>
-                <button type="button" class="preset-btn" data-preset="east_west">Heavy East-West Rush</button>
-                <button type="button" class="preset-btn" data-preset="north_south">Heavy North-South Inflow</button>
-                <button type="button" class="preset-btn" data-preset="ambulance">Emergency Priority AMB-73</button>
-                <button type="button" class="preset-btn" data-preset="downstream_block">Downstream Spillback</button>
+                <button type="button" class="preset-btn active" data-preset="default">Default Commute</button>
+                <button type="button" class="preset-btn" data-preset="morning_rush">🌅 Morning Rush (North-South)</button>
+                <button type="button" class="preset-btn" data-preset="evening_rush">🌆 Evening Commute (East-West)</button>
+                <button type="button" class="preset-btn" data-preset="ambulance">🚨 Emergency Corridor (AMB-73)</button>
+                <button type="button" class="preset-btn" data-preset="downstream_block">🛑 Downstream Spillback (Gridlock)</button>
+                <button type="button" class="preset-btn" data-preset="late_night">🌙 Late Night (Pedestrian Min)</button>
               </div>
             </div>
 
@@ -247,6 +248,71 @@
                 <div class="res-col full">
                   <span class="res-lbl">Explanation:</span>
                   <span class="res-desc" id="res-reason-pill">North-South corridor pressure exceeds East-West with no downstream spillback hazard. Serving green with safety bounds.</span>
+                </div>
+              </div>
+
+              <!-- Live Signal State Indicator -->
+              <div class="signal-indicator-bar mt-3">
+                <div class="sig-card north" id="sig-card-north">
+                  <div class="sig-title">North Approach</div>
+                  <div class="sig-light green" id="sig-light-north">🟢 GREEN (ACTIVE)</div>
+                  <div class="sig-timer" id="sig-timer-north">Active: 35s</div>
+                </div>
+                <div class="sig-card south" id="sig-card-south">
+                  <div class="sig-title">South Approach</div>
+                  <div class="sig-light green" id="sig-light-south">🟢 GREEN (ACTIVE)</div>
+                  <div class="sig-timer" id="sig-timer-south">Active: 35s</div>
+                </div>
+                <div class="sig-card east" id="sig-card-east">
+                  <div class="sig-title">East Approach</div>
+                  <div class="sig-light red" id="sig-light-east">🔴 RED (HOLD)</div>
+                  <div class="sig-timer" id="sig-timer-east">Wait: 35s</div>
+                </div>
+                <div class="sig-card west" id="sig-card-west">
+                  <div class="sig-title">West Approach</div>
+                  <div class="sig-light red" id="sig-light-west">🔴 RED (HOLD)</div>
+                  <div class="sig-timer" id="sig-timer-west">Wait: 35s</div>
+                </div>
+              </div>
+
+              <!-- Mathematical Calculation Engine Breakdown -->
+              <div class="math-breakdown-panel mt-3">
+                <div class="math-panel-header">
+                  <span class="math-panel-title">🧮 What AI is Using to Calculate (Step-by-Step Mathematical Arithmetic)</span>
+                  <span class="math-panel-badge">Explainable Decision Trace</span>
+                </div>
+                <div class="math-grid-4">
+                  <div class="math-box">
+                    <div class="mb-title">1. Spatial Density Formula</div>
+                    <div class="mb-formula"><code>D_i = N_i / L_i (veh/m)</code></div>
+                    <div class="mb-content" id="math-density-content">
+                      <div>Calculating density values...</div>
+                    </div>
+                  </div>
+
+                  <div class="math-box">
+                    <div class="mb-title">2. Capacity & Queue Ratio</div>
+                    <div class="mb-formula"><code>C_i = 32 veh | R_i = Q_i / C_i</code></div>
+                    <div class="mb-content" id="math-ratio-content">
+                      <div>Calculating queue ratios...</div>
+                    </div>
+                  </div>
+
+                  <div class="math-box">
+                    <div class="mb-title">3. Max Pressure Phase Scores</div>
+                    <div class="mb-formula"><code>P_p = sum(w_ij * (Q_i - Q_j))</code></div>
+                    <div class="mb-content" id="math-pressure-content">
+                      <div>Calculating phase pressures...</div>
+                    </div>
+                  </div>
+
+                  <div class="math-box">
+                    <div class="mb-title">4. Green Duration & Safety Guardrails</div>
+                    <div class="mb-formula"><code>T_g = T_min + delta_T * (P_c / P_tot)</code></div>
+                    <div class="mb-content" id="math-green-content">
+                      <div>Calculating green duration...</div>
+                    </div>
+                  </div>
                 </div>
               </div>
 

@@ -202,6 +202,8 @@
     const presetBtns = document.querySelectorAll('.preset-btn');
     presetBtns.forEach(btn => {
       btn.addEventListener('click', () => {
+        presetBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
         const p = btn.getAttribute('data-preset');
         applyPreset(p);
         executeRunAnalysis();
@@ -212,14 +214,16 @@
   function applyPreset(name) {
     if (name === 'default') {
       setValues(45, 12, 2,  15, 4, 1,  38, 16, 4,  20, 6, 1, false);
-    } else if (name === 'east_west') {
-      setValues(10, 3, 1,   8, 2, 1,   45, 20, 2,  36, 15, 1, false);
-    } else if (name === 'north_south') {
-      setValues(50, 24, 2,  42, 18, 1, 12, 3, 1,   10, 2, 1, false);
+    } else if (name === 'morning_rush') {
+      setValues(55, 22, 2,  38, 16, 1, 12, 3, 1,   10, 2, 1, false);
+    } else if (name === 'evening_rush') {
+      setValues(14, 4, 1,   10, 3, 1,  58, 25, 3,  45, 18, 2, false);
     } else if (name === 'ambulance') {
-      setValues(30, 10, 1,  25, 8, 1,  38, 14, 1,  20, 6, 1, true);
+      setValues(45, 18, 1,  25, 8, 1,  35, 14, 1,  22, 7, 1, true);
     } else if (name === 'downstream_block') {
-      setValues(32, 11, 1,  28, 9, 1,  42, 18, 16, 15, 4, 1, false);
+      setValues(30, 10, 1,  25, 8, 1,  42, 20, 18, 15, 4, 1, false);
+    } else if (name === 'late_night') {
+      setValues(6, 2, 0,    4, 1, 0,   5, 1, 0,    3, 0, 0, false);
     }
   }
 
@@ -333,19 +337,25 @@
     if (resSafetyPill) resSafetyPill.textContent = `PASS (Yellow: ${saf.yellow_clearance_s || 4}s, All-Red: ${saf.all_red_clearance_s || 2}s)`;
     if (resReasonPill) resReasonPill.textContent = chosen.reason || 'Optimal pressure delta.';
 
-    // 2. Update Lane Analysis Table
+    // 2. Update Live Signal Indicators
+    renderSignalIndicators(ta);
+
+    // 3. Update Mathematical Calculation Engine Breakdown
+    renderMathBreakdown(ta);
+
+    // 4. Update Lane Analysis Table
     renderAnalysisTable(ta.lane_table || []);
 
-    // 3. Update Lane Metrics Summary Table
+    // 5. Update Lane Metrics Summary Table
     renderLaneMetricsSummary(ta.lane_table || []);
 
-    // 4. Update 7-Step Explainable Decision Centre
+    // 6. Update 7-Step Explainable Decision Centre
     renderDecisionCentreSteps(ta);
 
-    // 5. Update Formula Breakdown Card
+    // 7. Update Formula Breakdown Card
     renderFormulaBreakdown(ta.lane_table || []);
 
-    // 6. Update Ambulance Table & Sequence
+    // 8. Update Ambulance Table & Sequence
     if (pkt.ambulance_table) {
       renderAmbulanceTelemetry(pkt.ambulance_table);
     }
@@ -353,14 +363,94 @@
       renderAmbulanceSequence(pkt.ambulance);
     }
 
-    // 7. Update Decision Timeline
+    // 9. Update Decision Timeline
     if (pkt.timeline_events) {
       renderTimeline(pkt.timeline_events);
     }
 
-    // 8. Update Controller Command Stages
+    // 10. Update Controller Command Stages
     if (pkt.controller_integration) {
       renderControllerStages(pkt.controller_integration);
+    }
+  }
+
+  // --- Render Signal State Indicators ---
+  function renderSignalIndicators(ta) {
+    const chosen = ta.step_4_phase_selection?.selected_phase || 'P1';
+    const greenS = ta.step_5_green_calculation?.allocated_green_s || 35;
+    const isNSGreen = chosen.includes('P1');
+
+    const cardN = document.getElementById('sig-card-north');
+    const cardS = document.getElementById('sig-card-south');
+    const cardE = document.getElementById('sig-card-east');
+    const cardW = document.getElementById('sig-card-west');
+
+    const lightN = document.getElementById('sig-light-north');
+    const lightS = document.getElementById('sig-light-south');
+    const lightE = document.getElementById('sig-light-east');
+    const lightW = document.getElementById('sig-light-west');
+
+    const timerN = document.getElementById('sig-timer-north');
+    const timerS = document.getElementById('sig-timer-south');
+    const timerE = document.getElementById('sig-timer-east');
+    const timerW = document.getElementById('sig-timer-west');
+
+    if (isNSGreen) {
+      if (cardN) cardN.className = 'sig-card north green-active';
+      if (cardS) cardS.className = 'sig-card south green-active';
+      if (cardE) cardE.className = 'sig-card east red-hold';
+      if (cardW) cardW.className = 'sig-card west red-hold';
+
+      if (lightN) { lightN.className = 'sig-light green'; lightN.textContent = '🟢 GREEN (ACTIVE)'; }
+      if (lightS) { lightS.className = 'sig-light green'; lightS.textContent = '🟢 GREEN (ACTIVE)'; }
+      if (lightE) { lightE.className = 'sig-light red'; lightE.textContent = '🔴 RED (HOLD)'; }
+      if (lightW) { lightW.className = 'sig-light red'; lightW.textContent = '🔴 RED (HOLD)'; }
+
+      if (timerN) timerN.textContent = `Active Green: ${greenS}s`;
+      if (timerS) timerS.textContent = `Active Green: ${greenS}s`;
+      if (timerE) timerE.textContent = `Wait for NS: ${greenS}s`;
+      if (timerW) timerW.textContent = `Wait for NS: ${greenS}s`;
+    } else {
+      if (cardN) cardN.className = 'sig-card north red-hold';
+      if (cardS) cardS.className = 'sig-card south red-hold';
+      if (cardE) cardE.className = 'sig-card east green-active';
+      if (cardW) cardW.className = 'sig-card west green-active';
+
+      if (lightN) { lightN.className = 'sig-light red'; lightN.textContent = '🔴 RED (HOLD)'; }
+      if (lightS) { lightS.className = 'sig-light red'; lightS.textContent = '🔴 RED (HOLD)'; }
+      if (lightE) { lightE.className = 'sig-light green'; lightE.textContent = '🟢 GREEN (ACTIVE)'; }
+      if (lightW) { lightW.className = 'sig-light green'; lightW.textContent = '🟢 GREEN (ACTIVE)'; }
+
+      if (timerN) timerN.textContent = `Wait for EW: ${greenS}s`;
+      if (timerS) timerS.textContent = `Wait for EW: ${greenS}s`;
+      if (timerE) timerE.textContent = `Active Green: ${greenS}s`;
+      if (timerW) timerW.textContent = `Active Green: ${greenS}s`;
+    }
+  }
+
+  // --- Render Math Breakdown Panel ---
+  function renderMathBreakdown(ta) {
+    const mb = ta.math_breakdown;
+    const densEl = document.getElementById('math-density-content');
+    const ratEl = document.getElementById('math-ratio-content');
+    const presEl = document.getElementById('math-pressure-content');
+    const grnEl = document.getElementById('math-green-content');
+
+    if (mb) {
+      if (densEl && mb.density_calculations) {
+        densEl.innerHTML = mb.density_calculations.map(d => `<div>• ${d}</div>`).join('');
+      }
+      if (ratEl && mb.queue_ratio_calculations) {
+        ratEl.innerHTML = `<div>• <strong>Capacity:</strong> ${mb.capacity_calculation || 'C = 32 veh'}</div>` +
+          mb.queue_ratio_calculations.map(r => `<div>• ${r}</div>`).join('');
+      }
+      if (presEl && mb.scoring_formulas) {
+        presEl.innerHTML = mb.scoring_formulas.map(f => `<div>• <code>${f}</code></div>`).join('') +
+          (mb.pressure_calculations ? mb.pressure_calculations.map(p => `<div>• ${p}</div>`).join('') : '');
+      }
+      if (grnEl && mb.green_calc_steps) {
+        grnEl.innerHTML = mb.green_calc_steps.map(g => `<div>• ${g}</div>`).join('');
+      }
     }
   }
 

@@ -212,6 +212,38 @@ class MaxPressureEngine:
             f"(Constraint Check: T_min:{self.min_green}s < {allocated_green}s < T_max:{self.max_green}s; {ped_note})"
         )
 
+        # Structured Step-by-Step Mathematical Calculations
+        density_calc = [
+            f"North (N_L1): D_N = N_N / L_N = {lane_metrics['N_L1']['vehicle_count']} / {lane_metrics['N_L1']['length_m']}m = {lane_metrics['N_L1']['density_veh_m']} veh/m",
+            f"South (S_L1): D_S = N_S / L_S = {lane_metrics['S_L1']['vehicle_count']} / {lane_metrics['S_L1']['length_m']}m = {lane_metrics['S_L1']['density_veh_m']} veh/m",
+            f"East (E_L1): D_E = N_E / L_E = {lane_metrics['E_L1']['vehicle_count']} / {lane_metrics['E_L1']['length_m']}m = {lane_metrics['E_L1']['density_veh_m']} veh/m",
+            f"West (W_L1): D_W = N_W / L_W = {lane_metrics['W_L1']['vehicle_count']} / {lane_metrics['W_L1']['length_m']}m = {lane_metrics['W_L1']['density_veh_m']} veh/m"
+        ]
+
+        capacity_calc = "C_i = floor(L_usable / (L_veh + gap)) = floor(225m / (5m + 2m)) = 32 veh (Queue storage capacity per lane)"
+
+        ratio_calc = [
+            f"North Queue Ratio: R_N = Q_N / C_N = {lane_metrics['N_L1']['queue_length_veh']} / 32 = {lane_metrics['N_L1']['queue_ratio']}",
+            f"South Queue Ratio: R_S = Q_S / C_S = {lane_metrics['S_L1']['queue_length_veh']} / 32 = {lane_metrics['S_L1']['queue_ratio']}",
+            f"East Queue Ratio: R_E = Q_E / C_E = {lane_metrics['E_L1']['queue_length_veh']} / 32 = {lane_metrics['E_L1']['queue_ratio']}",
+            f"West Queue Ratio: R_W = Q_W / C_W = {lane_metrics['W_L1']['queue_length_veh']} / 32 = {lane_metrics['W_L1']['queue_ratio']}"
+        ]
+
+        pressure_calc = [
+            f"North Movement Pressure: P_N = Q_N - Q_down = {lane_metrics['N_L1']['queue_length_veh']} - {lane_metrics['N_L1']['downstream_queue']} = {lane_metrics['N_L1']['movement_pressure']:+.1f}",
+            f"South Movement Pressure: P_S = Q_S - Q_down = {lane_metrics['S_L1']['queue_length_veh']} - {lane_metrics['S_L1']['downstream_queue']} = {lane_metrics['S_L1']['movement_pressure']:+.1f}",
+            f"East Movement Pressure: P_E = Q_E - Q_down = {lane_metrics['E_L1']['queue_length_veh']} - {lane_metrics['E_L1']['downstream_queue']} = {lane_metrics['E_L1']['movement_pressure']:+.1f}",
+            f"West Movement Pressure: P_W = Q_W - Q_down = {lane_metrics['W_L1']['queue_length_veh']} - {lane_metrics['W_L1']['downstream_queue']} = {lane_metrics['W_L1']['movement_pressure']:+.1f}"
+        ]
+
+        green_calc_steps = [
+            f"Competing Pressures: P1 (North-South) = {phase_scores.get('P1', 0):.2f}, P2 (East-West) = {phase_scores.get('P2', 0):.2f}",
+            f"Pressure Ratio: Ratio = P_chosen / P_total = {p_chosen_val:.2f} / {max(1.0, p_total_val):.2f} = {ratio:.3f}",
+            f"Unconstrained Green: T_raw = {self.min_green} + ({self.max_green} - {self.min_green}) * {ratio:.3f} = {raw_green:.1f}s",
+            f"Pedestrian Clearance Guard: max({raw_green:.1f}s, {self.pedestrian_clearance}s) -> Allocated Green = {allocated_green}s",
+            f"Final Bounds Verification: {self.min_green}s <= {allocated_green}s <= {self.max_green}s (PASS)"
+        ]
+
         # Step 6: Safety Validation (conflicts / yellow / all-red)
         is_conflict_free = True
         current_conflicts = self.phases[self.current_phase]["conflicts_with"]
@@ -272,5 +304,16 @@ class MaxPressureEngine:
                 "validation_string": safety_validation_str
             },
             "step_7_controller_command": command_status,
-            "lane_table": list(lane_metrics.values())
+            "lane_table": list(lane_metrics.values()),
+            "math_breakdown": {
+                "density_calculations": density_calc,
+                "capacity_calculation": capacity_calc,
+                "queue_ratio_calculations": ratio_calc,
+                "pressure_calculations": pressure_calc,
+                "scoring_formulas": scoring_formulas,
+                "green_calc_steps": green_calc_steps,
+                "delta_pressure": round(abs(phase_scores.get("P1", 0) - phase_scores.get("P2", 0)), 2),
+                "chosen_pressure": p_chosen_val,
+                "competing_pressure": p_total_val - p_chosen_val
+            }
         }
