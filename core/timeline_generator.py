@@ -88,6 +88,10 @@ class DecisionTimelineGenerator:
         return evt
 
     def get_events(self, category: Optional[str] = None, limit: int = 50) -> List[Dict[str, Any]]:
+        if not isinstance(limit, int):
+            limit = getattr(limit, 'default', 50)
+            if not isinstance(limit, int):
+                limit = 50
         evts = list(self.events)
         if category and category != "All":
             evts = [e for e in evts if e.event_category.lower() == category.lower()]

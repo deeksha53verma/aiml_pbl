@@ -135,6 +135,15 @@
         }
       });
     });
+
+    // Header AIML badge shortcut
+    const btnHeaderAiml = document.getElementById('btn-header-aiml');
+    if (btnHeaderAiml) {
+      btnHeaderAiml.addEventListener('click', () => {
+        const modelsNavItem = document.querySelector('.nav-item[data-target="view-models"]');
+        if (modelsNavItem) modelsNavItem.click();
+      });
+    }
   }
 
   function setupClock() {
