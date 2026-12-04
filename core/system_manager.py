@@ -250,7 +250,7 @@ class SystemManager:
             observation=f"Interactive Run: North={n_veh}v ({n_queue}q), South={s_veh}v, East={e_veh}v ({e_queue}q), West={w_veh}v.",
             data_source="Interactive User Controller",
             formula_used="P_p = sum(w_ij * (Q_i - Q_j))",
-            input_values=f"P1: {decision_7_steps['step_3_max_pressure_scoring']['phase_scores'].get('P1: North-South Thru/Left', 0):.2f}, P2: {decision_7_steps['step_3_max_pressure_scoring']['phase_scores'].get('P2: East-West Thru/Left', 0):.2f}",
+            input_values=f"P1: {decision_7_steps['step_3_max_pressure_scoring']['phase_scores'].get('P1', 0):.2f}, P2: {decision_7_steps['step_3_max_pressure_scoring']['phase_scores'].get('P2', 0):.2f}",
             calculated_result=f"Allocated {green['allocated_green_s']}s green to {chosen['selected_phase']}",
             action=f"Serve {chosen['selected_phase_name']}",
             reason=chosen["reason"],

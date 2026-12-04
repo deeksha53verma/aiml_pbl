@@ -179,46 +179,56 @@
   // 2. INTERACTIVE CONTROLLER SLIDERS & PRESETS
   // =========================================================================
   function setupControllerSliders() {
-    const bindPair = (slider, label, queueSlider) => {
-      if (!slider || !label) return;
+    // Synchronize all matching sliders across views (Home & Controller)
+    const syncSliders = document.querySelectorAll('.sync-slider');
+    syncSliders.forEach(slider => {
       slider.addEventListener('input', () => {
-        label.textContent = slider.value;
-        // If queue slider exceeds vehicle count, cap queue
-        if (queueSlider && parseInt(queueSlider.value) > parseInt(slider.value)) {
-          queueSlider.value = slider.value;
-          queueSlider.dispatchEvent(new Event('input'));
+        const param = slider.getAttribute('data-param');
+        const val = slider.value;
+        
+        // Update all sliders with the same data-param
+        document.querySelectorAll(`.sync-slider[data-param="${param}"]`).forEach(s => {
+          s.value = val;
+        });
+        
+        // Update all labels with the same data-lbl
+        document.querySelectorAll(`.lbl-param[data-lbl="${param}"]`).forEach(l => {
+          l.textContent = val;
+        });
+
+        // Cap queue slider if vehicle count is lower than queue
+        if (param && param.endsWith('-veh')) {
+          const qParam = param.replace('-veh', '-q');
+          document.querySelectorAll(`.sync-slider[data-param="${qParam}"]`).forEach(qs => {
+            if (parseInt(qs.value) > parseInt(val)) {
+              qs.value = val;
+              document.querySelectorAll(`.lbl-param[data-lbl="${qParam}"]`).forEach(ql => ql.textContent = val);
+            }
+          });
         }
       });
-    };
+    });
 
-    bindPair(ctrlNVeh, lblNVeh, ctrlNQ);
-    bindPair(ctrlNQ, lblNQ);
-    bindPair(ctrlNDown, lblNDown);
-
-    bindPair(ctrlSVeh, lblSVeh, ctrlSQ);
-    bindPair(ctrlSQ, lblSQ);
-    bindPair(ctrlSDown, lblSDown);
-
-    bindPair(ctrlEVeh, lblEVeh, ctrlEQ);
-    bindPair(ctrlEQ, lblEQ);
-    bindPair(ctrlEDown, lblEDown);
-
-    bindPair(ctrlWVeh, lblWVeh, ctrlWQ);
-    bindPair(ctrlWQ, lblWQ);
-    bindPair(ctrlWDown, lblWDown);
-
-    if (btnRunAnalysis) {
-      btnRunAnalysis.addEventListener('click', executeRunAnalysis);
-    }
+    // Bind all Run Analysis buttons across views
+    const allRunBtns = document.querySelectorAll('.btn-run-analysis');
+    allRunBtns.forEach(btn => {
+      btn.addEventListener('click', executeRunAnalysis);
+    });
   }
 
   function setupPresetButtons() {
     const presetBtns = document.querySelectorAll('.preset-btn');
     presetBtns.forEach(btn => {
       btn.addEventListener('click', () => {
-        presetBtns.forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
         const p = btn.getAttribute('data-preset');
+        // Sync active state across all preset button groups
+        document.querySelectorAll(`.preset-btn[data-preset]`).forEach(b => {
+          if (b.getAttribute('data-preset') === p) {
+            b.classList.add('active');
+          } else {
+            b.classList.remove('active');
+          }
+        });
         applyPreset(p);
         executeRunAnalysis();
       });
@@ -242,21 +252,17 @@
   }
 
   function setValues(nv, nq, nd, sv, sq, sd, ev, eq, ed, wv, wq, wd, amb) {
-    if (ctrlNVeh) { ctrlNVeh.value = nv; lblNVeh.textContent = nv; }
-    if (ctrlNQ) { ctrlNQ.value = nq; lblNQ.textContent = nq; }
-    if (ctrlNDown) { ctrlNDown.value = nd; lblNDown.textContent = nd; }
+    const valMap = {
+      'n-veh': nv, 'n-q': nq, 'n-down': nd,
+      's-veh': sv, 's-q': sq, 's-down': sd,
+      'e-veh': ev, 'e-q': eq, 'e-down': ed,
+      'w-veh': wv, 'w-q': wq, 'w-down': wd
+    };
 
-    if (ctrlSVeh) { ctrlSVeh.value = sv; lblSVeh.textContent = sv; }
-    if (ctrlSQ) { ctrlSQ.value = sq; lblSQ.textContent = sq; }
-    if (ctrlSDown) { ctrlSDown.value = sd; lblSDown.textContent = sd; }
-
-    if (ctrlEVeh) { ctrlEVeh.value = ev; lblEVeh.textContent = ev; }
-    if (ctrlEQ) { ctrlEQ.value = eq; lblEQ.textContent = eq; }
-    if (ctrlEDown) { ctrlEDown.value = ed; lblEDown.textContent = ed; }
-
-    if (ctrlWVeh) { ctrlWVeh.value = wv; lblWVeh.textContent = wv; }
-    if (ctrlWQ) { ctrlWQ.value = wq; lblWQ.textContent = wq; }
-    if (ctrlWDown) { ctrlWDown.value = wd; lblWDown.textContent = wd; }
+    Object.entries(valMap).forEach(([param, val]) => {
+      document.querySelectorAll(`.sync-slider[data-param="${param}"]`).forEach(s => s.value = val);
+      document.querySelectorAll(`.lbl-param[data-lbl="${param}"]`).forEach(l => l.textContent = val);
+    });
 
     if (sirenToggle) {
       sirenToggle.checked = amb;
@@ -272,34 +278,40 @@
   // 3. EXECUTE RUN ANALYSIS
   // =========================================================================
   async function executeRunAnalysis() {
-    if (btnRunAnalysis) {
-      btnRunAnalysis.textContent = '⚙ Evaluating TrafficAI...';
-    }
+    const allRunBtns = document.querySelectorAll('.btn-run-analysis');
+    allRunBtns.forEach(btn => {
+      btn.textContent = '⚙ Evaluating TrafficAI...';
+    });
+
+    const getVal = (param, def) => {
+      const el = document.querySelector(`.sync-slider[data-param="${param}"]`);
+      return el ? parseInt(el.value) : def;
+    };
 
     const payload = {
       approaches: {
         North: {
-          vehicle_count: parseInt(ctrlNVeh ? ctrlNVeh.value : 45),
-          queue_count: parseInt(ctrlNQ ? ctrlNQ.value : 12),
-          downstream_queue: parseInt(ctrlNDown ? ctrlNDown.value : 2),
+          vehicle_count: getVal('n-veh', 45),
+          queue_count: getVal('n-q', 12),
+          downstream_queue: getVal('n-down', 2),
           speed_kmh: 22.5
         },
         South: {
-          vehicle_count: parseInt(ctrlSVeh ? ctrlSVeh.value : 15),
-          queue_count: parseInt(ctrlSQ ? ctrlSQ.value : 4),
-          downstream_queue: parseInt(ctrlSDown ? ctrlSDown.value : 1),
+          vehicle_count: getVal('s-veh', 15),
+          queue_count: getVal('s-q', 4),
+          downstream_queue: getVal('s-down', 1),
           speed_kmh: 31.0
         },
         East: {
-          vehicle_count: parseInt(ctrlEVeh ? ctrlEVeh.value : 38),
-          queue_count: parseInt(ctrlEQ ? ctrlEQ.value : 16),
-          downstream_queue: parseInt(ctrlEDown ? ctrlEDown.value : 4),
+          vehicle_count: getVal('e-veh', 38),
+          queue_count: getVal('e-q', 16),
+          downstream_queue: getVal('e-down', 4),
           speed_kmh: 18.2
         },
         West: {
-          vehicle_count: parseInt(ctrlWVeh ? ctrlWVeh.value : 20),
-          queue_count: parseInt(ctrlWQ ? ctrlWQ.value : 6),
-          downstream_queue: parseInt(ctrlWDown ? ctrlWDown.value : 1),
+          vehicle_count: getVal('w-veh', 20),
+          queue_count: getVal('w-q', 6),
+          downstream_queue: getVal('w-down', 1),
           speed_kmh: 34.5
         }
       },
@@ -321,9 +333,9 @@
     } catch (err) {
       console.error('Error running traffic analysis:', err);
     } finally {
-      if (btnRunAnalysis) {
-        btnRunAnalysis.textContent = '▶ Run Analysis & Optimize Signal';
-      }
+      allRunBtns.forEach(btn => {
+        btn.textContent = '▶ Run Analysis & Optimize Signal';
+      });
     }
   }
 
@@ -336,20 +348,32 @@
     const ta = pkt.traffic_analysis;
     if (!ta) return;
 
-    // 1. Update Executive Result Pill
+    // 1. Update Executive Result Pill across views
     const chosen = ta.step_4_phase_selection || {};
     const green = ta.step_5_green_calculation || {};
     const scores = ta.step_3_max_pressure_scoring?.phase_scores || {};
     const saf = ta.step_6_safety_validation || {};
 
-    if (resPhasePill) resPhasePill.textContent = chosen.selected_phase_name || chosen.selected_phase || 'P1';
-    if (resGreenPill) resGreenPill.textContent = `${green.allocated_green_s || 35.0}s`;
-    
-    const p1Sc = scores['P1: North-South Thru/Left'] !== undefined ? scores['P1: North-South Thru/Left'].toFixed(2) : '3.84';
-    const p2Sc = scores['P2: East-West Thru/Left'] !== undefined ? scores['P2: East-West Thru/Left'].toFixed(2) : '2.45';
-    if (resPressurePill) resPressurePill.textContent = `P1: ${p1Sc} vs P2: ${p2Sc}`;
-    if (resSafetyPill) resSafetyPill.textContent = `PASS (Yellow: ${saf.yellow_clearance_s || 4}s, All-Red: ${saf.all_red_clearance_s || 2}s)`;
-    if (resReasonPill) resReasonPill.textContent = chosen.reason || 'Optimal pressure delta.';
+    const p1ScVal = scores['P1'] ?? scores['P1: North-South Thru/Left'] ?? 0;
+    const p2ScVal = scores['P2'] ?? scores['P2: East-West Thru/Left'] ?? 0;
+    const p1Sc = Number(p1ScVal).toFixed(2);
+    const p2Sc = Number(p2ScVal).toFixed(2);
+
+    document.querySelectorAll('.res-phase-pill').forEach(el => {
+      el.textContent = chosen.selected_phase_name || chosen.selected_phase || 'P1';
+    });
+    document.querySelectorAll('.res-green-pill').forEach(el => {
+      el.textContent = `${green.allocated_green_s || 35.0}s`;
+    });
+    document.querySelectorAll('.res-pressure-pill').forEach(el => {
+      el.textContent = `P1: ${p1Sc} vs P2: ${p2Sc}`;
+    });
+    document.querySelectorAll('.res-safety-pill').forEach(el => {
+      el.textContent = `PASS (Yellow: ${saf.yellow_clearance_s || 4}s, All-Red: ${saf.all_red_clearance_s || 2}s)`;
+    });
+    document.querySelectorAll('.res-reason-pill').forEach(el => {
+      el.textContent = chosen.reason || 'Optimal pressure delta.';
+    });
 
     // 2. Update Live Signal Indicators
     renderSignalIndicators(ta);
@@ -388,58 +412,57 @@
     }
   }
 
-  // --- Render Signal State Indicators ---
+  // --- Render Signal State Indicators across views ---
   function renderSignalIndicators(ta) {
     const chosen = ta.step_4_phase_selection?.selected_phase || 'P1';
     const greenS = ta.step_5_green_calculation?.allocated_green_s || 35;
     const isNSGreen = chosen.includes('P1');
 
-    const cardN = document.getElementById('sig-card-north');
-    const cardS = document.getElementById('sig-card-south');
-    const cardE = document.getElementById('sig-card-east');
-    const cardW = document.getElementById('sig-card-west');
+    // Update cards
+    document.querySelectorAll('.sig-card.north').forEach(c => {
+      c.className = `sig-card north ${isNSGreen ? 'green-active' : 'red-hold'}`;
+    });
+    document.querySelectorAll('.sig-card.south').forEach(c => {
+      c.className = `sig-card south ${isNSGreen ? 'green-active' : 'red-hold'}`;
+    });
+    document.querySelectorAll('.sig-card.east').forEach(c => {
+      c.className = `sig-card east ${isNSGreen ? 'red-hold' : 'green-active'}`;
+    });
+    document.querySelectorAll('.sig-card.west').forEach(c => {
+      c.className = `sig-card west ${isNSGreen ? 'red-hold' : 'green-active'}`;
+    });
 
-    const lightN = document.getElementById('sig-light-north');
-    const lightS = document.getElementById('sig-light-south');
-    const lightE = document.getElementById('sig-light-east');
-    const lightW = document.getElementById('sig-light-west');
+    // Update lights
+    document.querySelectorAll('.sig-light-north').forEach(l => {
+      l.className = `sig-light ${isNSGreen ? 'green' : 'red'} sig-light-north`;
+      l.textContent = isNSGreen ? '🟢 GREEN (ACTIVE)' : '🔴 RED (HOLD)';
+    });
+    document.querySelectorAll('.sig-light-south').forEach(l => {
+      l.className = `sig-light ${isNSGreen ? 'green' : 'red'} sig-light-south`;
+      l.textContent = isNSGreen ? '🟢 GREEN (ACTIVE)' : '🔴 RED (HOLD)';
+    });
+    document.querySelectorAll('.sig-light-east').forEach(l => {
+      l.className = `sig-light ${isNSGreen ? 'red' : 'green'} sig-light-east`;
+      l.textContent = isNSGreen ? '🔴 RED (HOLD)' : '🟢 GREEN (ACTIVE)';
+    });
+    document.querySelectorAll('.sig-light-west').forEach(l => {
+      l.className = `sig-light ${isNSGreen ? 'red' : 'green'} sig-light-west`;
+      l.textContent = isNSGreen ? '🔴 RED (HOLD)' : '🟢 GREEN (ACTIVE)';
+    });
 
-    const timerN = document.getElementById('sig-timer-north');
-    const timerS = document.getElementById('sig-timer-south');
-    const timerE = document.getElementById('sig-timer-east');
-    const timerW = document.getElementById('sig-timer-west');
-
-    if (isNSGreen) {
-      if (cardN) cardN.className = 'sig-card north green-active';
-      if (cardS) cardS.className = 'sig-card south green-active';
-      if (cardE) cardE.className = 'sig-card east red-hold';
-      if (cardW) cardW.className = 'sig-card west red-hold';
-
-      if (lightN) { lightN.className = 'sig-light green'; lightN.textContent = '🟢 GREEN (ACTIVE)'; }
-      if (lightS) { lightS.className = 'sig-light green'; lightS.textContent = '🟢 GREEN (ACTIVE)'; }
-      if (lightE) { lightE.className = 'sig-light red'; lightE.textContent = '🔴 RED (HOLD)'; }
-      if (lightW) { lightW.className = 'sig-light red'; lightW.textContent = '🔴 RED (HOLD)'; }
-
-      if (timerN) timerN.textContent = `Active Green: ${greenS}s`;
-      if (timerS) timerS.textContent = `Active Green: ${greenS}s`;
-      if (timerE) timerE.textContent = `Wait for NS: ${greenS}s`;
-      if (timerW) timerW.textContent = `Wait for NS: ${greenS}s`;
-    } else {
-      if (cardN) cardN.className = 'sig-card north red-hold';
-      if (cardS) cardS.className = 'sig-card south red-hold';
-      if (cardE) cardE.className = 'sig-card east green-active';
-      if (cardW) cardW.className = 'sig-card west green-active';
-
-      if (lightN) { lightN.className = 'sig-light red'; lightN.textContent = '🔴 RED (HOLD)'; }
-      if (lightS) { lightS.className = 'sig-light red'; lightS.textContent = '🔴 RED (HOLD)'; }
-      if (lightE) { lightE.className = 'sig-light green'; lightE.textContent = '🟢 GREEN (ACTIVE)'; }
-      if (lightW) { lightW.className = 'sig-light green'; lightW.textContent = '🟢 GREEN (ACTIVE)'; }
-
-      if (timerN) timerN.textContent = `Wait for EW: ${greenS}s`;
-      if (timerS) timerS.textContent = `Wait for EW: ${greenS}s`;
-      if (timerE) timerE.textContent = `Active Green: ${greenS}s`;
-      if (timerW) timerW.textContent = `Active Green: ${greenS}s`;
-    }
+    // Update timers
+    document.querySelectorAll('.sig-timer-north').forEach(t => {
+      t.textContent = isNSGreen ? `Active Green: ${greenS}s` : `Wait for EW: ${greenS}s`;
+    });
+    document.querySelectorAll('.sig-timer-south').forEach(t => {
+      t.textContent = isNSGreen ? `Active Green: ${greenS}s` : `Wait for EW: ${greenS}s`;
+    });
+    document.querySelectorAll('.sig-timer-east').forEach(t => {
+      t.textContent = isNSGreen ? `Wait for NS: ${greenS}s` : `Active Green: ${greenS}s`;
+    });
+    document.querySelectorAll('.sig-timer-west').forEach(t => {
+      t.textContent = isNSGreen ? `Wait for NS: ${greenS}s` : `Active Green: ${greenS}s`;
+    });
   }
 
   // Helper to trigger KaTeX mathematical typesetting
@@ -461,23 +484,19 @@
 
   // --- Render Math Breakdown Panel (Animatic Mathematical Studio) ---
   function renderMathBreakdown(ta) {
-    const mb = ta.math_breakdown || {};
-    const densEl = document.getElementById('math-density-content');
-    const ratEl = document.getElementById('math-ratio-content');
-    const presEl = document.getElementById('math-pressure-content');
-    const grnEl = document.getElementById('math-green-content');
+    const densEls = document.querySelectorAll('.math-density-content');
+    const ratEls = document.querySelectorAll('.math-ratio-content');
+    const presEls = document.querySelectorAll('.math-pressure-content');
+    const grnEls = document.querySelectorAll('.math-green-content');
 
-    // Trigger brief calculating pulse animation on cards
-    ['mbox-density', 'mbox-ratio', 'mbox-pressure', 'mbox-green'].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) {
-        el.classList.remove('active-calculating');
-        void el.offsetWidth; // force DOM reflow
-        el.classList.add('active-calculating');
-      }
+    // Trigger brief calculating pulse animation on cards across views
+    document.querySelectorAll('.math-box.animatic-card').forEach(el => {
+      el.classList.remove('active-calculating');
+      void el.offsetWidth; // force DOM reflow
+      el.classList.add('active-calculating');
     });
 
-    const lanes = ta.lanes || [];
+    const lanes = ta.lane_table || ta.lanes || [];
     const getLane = (prefix) => lanes.find(l => l.lane_id && l.lane_id.startsWith(prefix)) || {};
 
     const nLane = getLane('N');
@@ -486,14 +505,14 @@
     const wLane = getLane('W');
 
     const apprList = [
-      { name: 'North', key: 'N', veh: nLane.vehicle_count || 45, len: nLane.length_m || 225, q: nLane.queue_length_veh || 12, down: nLane.downstream_queue || 2 },
-      { name: 'South', key: 'S', veh: sLane.vehicle_count || 15, len: sLane.length_m || 225, q: sLane.queue_length_veh || 4, down: sLane.downstream_queue || 1 },
-      { name: 'East',  key: 'E', veh: eLane.vehicle_count || 38, len: eLane.length_m || 225, q: eLane.queue_length_veh || 16, down: eLane.downstream_queue || 4 },
-      { name: 'West',  key: 'W', veh: wLane.vehicle_count || 20, len: wLane.length_m || 225, q: wLane.queue_length_veh || 6, down: wLane.downstream_queue || 1 }
+      { name: 'North', key: 'N', veh: nLane.vehicle_count ?? 45, len: nLane.length_m ?? 225, q: nLane.queue_length_veh ?? 12, down: nLane.downstream_queue ?? 2 },
+      { name: 'South', key: 'S', veh: sLane.vehicle_count ?? 15, len: sLane.length_m ?? 225, q: sLane.queue_length_veh ?? 4, down: sLane.downstream_queue ?? 1 },
+      { name: 'East',  key: 'E', veh: eLane.vehicle_count ?? 38, len: eLane.length_m ?? 225, q: eLane.queue_length_veh ?? 16, down: eLane.downstream_queue ?? 4 },
+      { name: 'West',  key: 'W', veh: wLane.vehicle_count ?? 20, len: wLane.length_m ?? 225, q: wLane.queue_length_veh ?? 6, down: wLane.downstream_queue ?? 1 }
     ];
 
     // 1. Density Box
-    if (densEl) {
+    if (densEls.length > 0) {
       let dHtml = '';
       apprList.forEach(a => {
         const dens = (a.veh / a.len).toFixed(3);
@@ -521,11 +540,11 @@
           </div>
         `;
       });
-      densEl.innerHTML = dHtml;
+      densEls.forEach(el => { el.innerHTML = dHtml; });
     }
 
     // 2. Capacity & Queue Ratio Box
-    if (ratEl) {
+    if (ratEls.length > 0) {
       let rHtml = `
         <div style="font-size: 10px; font-family: var(--font-mono); color: #475569; margin-bottom: 6px; padding: 4px 6px; background: #e2e8f0; border-radius: 4px;">
           <strong>Capacity Formula:</strong> C_i = ⌊225m / (5m + 2m)⌋ = <strong>32 veh / lane</strong>
@@ -557,25 +576,34 @@
           </div>
         `;
       });
-      ratEl.innerHTML = rHtml;
+      ratEls.forEach(el => { el.innerHTML = rHtml; });
     }
 
     // 3. Max Pressure Phase Scores Box
-    if (presEl) {
+    if (presEls.length > 0) {
       const sc = ta.step_3_max_pressure_scoring || {};
       const sel = ta.step_4_phase_selection || {};
-      const scores = sc.phase_scores || { 'P1: North-South Thru/Left': 3.84, 'P2: East-West Thru/Left': 2.45 };
-      const chosen = sel.selected_phase_name || sel.selected_phase || 'P1: North-South Thru/Left';
-      
+      const scores = sc.phase_scores || { P1: 3.84, P2: 2.45 };
+      const chosen = sel.selected_phase || sel.selected_phase_name || 'P1';
+      const phaseLabels = {
+        P1: 'North-South Thru',
+        P2: 'East-West Thru',
+        P3: 'N-S Protected Left',
+        P4: 'E-W Protected Left'
+      };
+
+      const maxAbs = Math.max(10, ...Object.values(scores).map(v => Math.abs(Number(v) || 0)));
       let pHtml = '';
-      Object.entries(scores).forEach(([phaseName, scoreVal]) => {
-        const isWinner = phaseName.startsWith(chosen.substring(0, 2)) || chosen.includes(phaseName.substring(0, 2));
+      Object.entries(scores).forEach(([phaseKey, scoreVal]) => {
+        const shortId = phaseKey.split(':')[0].trim();
+        const label = phaseKey.includes(':') ? phaseKey.split(':')[1].trim() : (phaseLabels[shortId] || '');
+        const isWinner = chosen.startsWith(shortId);
         const numScore = typeof scoreVal === 'number' ? scoreVal : parseFloat(scoreVal) || 0;
-        const normWidth = Math.min(100, Math.max(10, Math.round((numScore / 15) * 100)));
+        const normWidth = Math.min(100, Math.max(8, Math.round((Math.max(0, numScore) / maxAbs) * 100)));
         pHtml += `
           <div class="phase-score-item ${isWinner ? 'winner' : ''}">
             <div class="psi-header">
-              <span class="psi-name">${phaseName.split(':')[0]} (${phaseName.split(':')[1] ? phaseName.split(':')[1].trim() : ''})</span>
+              <span class="psi-name">${shortId} (${label})</span>
               ${isWinner ? '<span class="psi-winner-badge">🏆 WINNER</span>' : ''}
               <span class="psi-score">${numScore >= 0 ? '+' : ''}${numScore.toFixed(2)}</span>
             </div>
@@ -585,15 +613,14 @@
           </div>
         `;
       });
-      presEl.innerHTML = pHtml;
+      presEls.forEach(el => { el.innerHTML = pHtml; });
     }
 
     // 4. Green Duration & Safety Guardrails Box
-    if (grnEl) {
+    if (grnEls.length > 0) {
       const grn = ta.step_5_green_calculation || {};
-      const greenSec = grn.allocated_green_s || 35.0;
-      
-      grnEl.innerHTML = `
+      const greenSec = grn.allocated_green_s ?? 35.0;
+      const gHtml = `
         <div class="green-step-box">
           <div class="gsb-row">
             <span class="gsb-lbl">Base Minimum Green:</span>
@@ -623,6 +650,7 @@
           </div>
         </div>
       `;
+      grnEls.forEach(el => { el.innerHTML = gHtml; });
     }
 
     // Trigger KaTeX render if available
@@ -682,25 +710,26 @@
     if (!step1Content) return;
 
     // Step 1: Live Observation
-    const obs = ta.step_1_observation || {};
-    step1Content.innerHTML = `
-      Timestamp: ${obs.timestamp || 'Active'}<br>
-      Total Inflow: ${obs.total_vehicles_observed || 45} vehicles | Ambulance siren: <strong>${obs.ambulance_siren ? 'Active (Priority Preempt)' : 'False'}</strong>
-    `;
+    const obs = ta.step_1_observation || '';
+    step1Content.innerHTML = typeof obs === 'string' && obs
+      ? obs
+      : `Timestamp: ${obs.timestamp || 'Active'}<br>Total Inflow: ${obs.total_vehicles_observed || 45} vehicles | Ambulance siren: <strong>${obs.ambulance_siren ? 'Active (Priority Preempt)' : 'False'}</strong>`;
 
     // Step 2: Traffic Analysis
     const ana = ta.step_2_analysis || {};
     step2Content.innerHTML = `
-      Average Density D_avg = ${ana.average_density_veh_m || 0.15} veh/m; Critical Ratio R_max = ${ana.max_queue_ratio || 0.75} (${ana.critical_lane || 'N_L1'}).
+      Average Density D_avg = ${ana.avg_density ?? ana.average_density_veh_m ?? 0.15} veh/m; Critical Ratio R_max = ${ana.max_queue_ratio ?? 0.75} (${ana.critical_lane || 'N_L1'}).
     `;
 
     // Step 3: Max Pressure Scoring
     const sc = ta.step_3_max_pressure_scoring || {};
     const scores = sc.phase_scores || {};
+    const p1Val = scores['P1'] ?? scores['P1: North-South Thru/Left'] ?? 0;
+    const p2Val = scores['P2'] ?? scores['P2: East-West Thru/Left'] ?? 0;
     step3Content.innerHTML = `
       <code>${sc.formula_definition || 'P_p = sum(w_ij * (Q_i - Q_j))'}</code><br>
-      P1 (North-South): <strong>${scores['P1: North-South Thru/Left'] !== undefined ? scores['P1: North-South Thru/Left'].toFixed(2) : '3.84'}</strong> | 
-      P2 (East-West): <strong>${scores['P2: East-West Thru/Left'] !== undefined ? scores['P2: East-West Thru/Left'].toFixed(2) : '2.45'}</strong>
+      P1 (North-South): <strong>${Number(p1Val).toFixed(2)}</strong> | 
+      P2 (East-West): <strong>${Number(p2Val).toFixed(2)}</strong>
     `;
 
     // Step 4: Phase Selection
@@ -712,19 +741,19 @@
     // Step 5: Green-Time Calculation
     const grn = ta.step_5_green_calculation || {};
     step5Content.innerHTML = `
-      Allocated Duration: <strong>${grn.allocated_green_s || 35.0}s</strong> (${grn.constraint_check || 'T_min: 10s < 35s < T_max: 55s'}).
+      Allocated Duration: <strong>${grn.allocated_green_s ?? 35.0}s</strong> (${grn.calculation_string || grn.constraint_check || 'T_min: 10s < 35s < T_max: 55s'}).
     `;
 
     // Step 6: Safety Validation
     const saf = ta.step_6_safety_validation || {};
     step6Content.innerHTML = `
-      Conflict Check: <strong>${saf.conflict_check || 'Pass'}</strong> | Yellow: ${saf.yellow_clearance_s || 4.0}s | All-Red: ${saf.all_red_clearance_s || 2.0}s | Status: <span class="badge-green">${saf.status || 'PASS'}</span>
+      ${saf.validation_string || `Conflict Check: <strong>Pass</strong> | Yellow: ${saf.yellow_clearance_s ?? 4.0}s | All-Red: ${saf.all_red_clearance_s ?? 2.0}s`} | Status: <span class="badge-green">${saf.status || 'PASS'}</span>
     `;
 
     // Step 7: Controller Command
     const cmd = ta.step_7_controller_command || {};
     step7Content.innerHTML = `
-      API Status: <strong>${cmd.api_status || 'SENT'}</strong> | Physical Hardware: <em>${cmd.physical_controller_connected ? 'Connected' : 'Decision generated — physical signal not connected.'}</em>
+      API Status: <strong>${cmd.stage_3_sent || cmd.api_status || 'SENT'}</strong> | Physical Hardware: <em>${cmd.physical_controller_connected ? 'Connected' : (cmd.disclaimer || 'Decision generated — physical signal not connected.')}</em>
     `;
 
     if (expandedSteps) {
@@ -976,21 +1005,47 @@
   }
 
   function setupWorkbench() {
+    // Bind Workbench slider labels
+    const wbBindings = [
+      ['slide-north-veh', 'val-north-veh', ' veh'],
+      ['slide-south-veh', 'val-south-veh', ' veh'],
+      ['slide-east-veh', 'val-east-veh', ' veh'],
+      ['slide-west-veh', 'val-west-veh', ' veh'],
+      ['slide-ew-down', 'val-ew-down', ' veh'],
+      ['slide-amb-eta', 'val-amb-eta', '.0 s']
+    ];
+    wbBindings.forEach(([sId, lId, suffix]) => {
+      const s = document.getElementById(sId);
+      const l = document.getElementById(lId);
+      if (s && l) {
+        s.addEventListener('input', () => {
+          l.textContent = `${s.value}${suffix}`;
+        });
+      }
+    });
+
     if (!btnRunWorkbench) return;
     btnRunWorkbench.addEventListener('click', async () => {
       btnRunWorkbench.disabled = true;
       btnRunWorkbench.textContent = 'Evaluating Scenario...';
 
+      const nVeh = parseInt(document.getElementById('slide-north-veh')?.value || 12);
+      const sVeh = parseInt(document.getElementById('slide-south-veh')?.value || 14);
+      const eVeh = parseInt(document.getElementById('slide-east-veh')?.value || 35);
+      const wVeh = parseInt(document.getElementById('slide-west-veh')?.value || 28);
+      const ewDown = parseInt(document.getElementById('slide-ew-down')?.value || 3);
+      const ambEta = parseFloat(document.getElementById('slide-amb-eta')?.value || 25);
+
       const payload = {
         scenario_name: document.getElementById('wb-scenario-name')?.value || 'Manual Test Scenario',
         include_ambulance: document.getElementById('wb-include-amb')?.checked || false,
         ambulance_id: 'TEST-AMB-99',
-        ambulance_eta_seconds: 25.0,
+        ambulance_eta_seconds: ambEta,
         lanes: {
-          N_L1: { vehicle_count: 35, queue_count: 14, downstream_queue: 1, length_m: 225.0 },
-          S_L1: { vehicle_count: 20, queue_count: 6, downstream_queue: 1, length_m: 225.0 },
-          E_L1: { vehicle_count: 42, queue_count: 18, downstream_queue: 4, length_m: 225.0 },
-          W_L1: { vehicle_count: 25, queue_count: 8, downstream_queue: 1, length_m: 225.0 }
+          N_L1: { vehicle_count: nVeh, queue_count: Math.round(nVeh * 0.4), downstream_queue: 1, length_m: 225.0 },
+          S_L1: { vehicle_count: sVeh, queue_count: Math.round(sVeh * 0.4), downstream_queue: 1, length_m: 225.0 },
+          E_L1: { vehicle_count: eVeh, queue_count: Math.round(eVeh * 0.45), downstream_queue: ewDown, length_m: 225.0 },
+          W_L1: { vehicle_count: wVeh, queue_count: Math.round(wVeh * 0.4), downstream_queue: ewDown, length_m: 225.0 }
         }
       };
 
@@ -1004,6 +1059,12 @@
         if (wbResultsSubtitle) wbResultsSubtitle.textContent = `Completed evaluation: ${data.scenario_name}`;
         if (wbResultsContent) {
           const r = data.results;
+          const greenSec = r.step_5_green_calculation?.allocated_green_s ?? 35;
+          const phaseName = r.step_4_phase_selection?.selected_phase_name || r.step_4_phase_selection?.selected_phase || 'P1';
+          const reason = r.step_4_phase_selection?.reason || 'Max Pressure optimization complete.';
+          const p1Score = r.step_3_max_pressure_scoring?.phase_scores?.P1 ?? 0;
+          const p2Score = r.step_3_max_pressure_scoring?.phase_scores?.P2 ?? 0;
+
           wbResultsContent.innerHTML = `
             <div class="compliance-banner-warning" style="margin-bottom: 12px;">
               <strong>${data.banner}</strong>
@@ -1013,11 +1074,21 @@
               <div class="step-card highlight">
                 <div class="step-header">
                   <span class="step-num">★</span>
-                  <span class="step-title">Chosen Action: ${r.step_4_phase_selection.selected_phase}</span>
+                  <span class="step-title">Chosen Action: ${phaseName}</span>
                 </div>
                 <div class="step-body">
-                  Allocated Green Time: <strong>${r.step_5_green_calculation.allocated_green_seconds}s</strong><br>
-                  Reason: ${r.step_4_phase_selection.selection_reason}
+                  Allocated Green Time: <strong>${greenSec}s</strong> | Phase Scores: P1 = <strong>${p1Score}</strong> vs P2 = <strong>${p2Score}</strong><br>
+                  Reason: ${reason}
+                </div>
+              </div>
+              <div class="step-card pass">
+                <div class="step-header">
+                  <span class="step-num">✓</span>
+                  <span class="step-title">Safety & Controller Status</span>
+                </div>
+                <div class="step-body">
+                  ${r.step_6_safety_validation?.validation_string || 'Safety Check: PASS'}<br>
+                  <strong>${r.step_7_controller_command?.disclaimer || 'MANUAL TEST SCENARIO — NOT LIVE ROAD DATA'}</strong>
                 </div>
               </div>
             </div>
